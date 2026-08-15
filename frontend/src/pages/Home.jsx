@@ -1,10 +1,28 @@
-import { Link } from "react-router-dom";
-import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import API from "../services/api";
+import { motion } from "framer-motion";
+import { Search, Verified, Headphones, BadgeCheck, ArrowRight, Building2, MapPin, Star, Image } from "lucide-react";
 
-export default function Home({ properties }) {
+export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [featuredProperties, setFeaturedProperties] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
-  const featuredProperties = properties.slice(0, 3);
+  useEffect(() => {
+    API.get("/properties?available=true")
+      .then((res) => {
+        if (res.data.success) setFeaturedProperties(res.data.data.slice(0, 3));
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    navigate(`/listings${searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ""}`);
+  };
 
   const stats = [
     { value: "10+", label: "years", sub: "IN BUSINESS" },
@@ -14,106 +32,88 @@ export default function Home({ properties }) {
   ];
 
   const steps = [
-    {
-      num: 1,
-      title: "Search",
-      desc: "Find the perfect room by searching by university, city, or property name. Use filters to narrow down your choice.",
-      icon: "search",
-    },
-    {
-      num: 2,
-      title: "Book",
-      desc: "Once you've found your home, click the book button. Our experts will guide you through the paperwork for free.",
-      icon: "calendar_today",
-    },
-    {
-      num: 3,
-      title: "Move in",
-      desc: "Receive your contract, pack your bags and head to your new home. Your student journey starts here.",
-      icon: "home",
-    },
+    { num: 1, title: "Search", desc: "Find the perfect room by searching by university, city, or property name. Use filters to narrow down your choice.", icon: Search },
+    { num: 2, title: "Book", desc: "Once you've found your home, click the book button. Our experts will guide you through the paperwork for free.", icon: BadgeCheck },
+    { num: 3, title: "Move in", desc: "Receive your contract, pack your bags and head to your new home. Your student journey starts here.", icon: Building2 },
   ];
 
   const features = [
-    {
-      icon: "headset_mic",
-      title: "24/7 Support",
-      desc: "Our multilingual experts are always available to help you throughout your booking journey.",
-    },
-    {
-      icon: "verified",
-      title: "Price Match Guarantee",
-      desc: "Find the same room at a lower price elsewhere and we will match it. Guaranteed.",
-    },
-    {
-      icon: "shield",
-      title: "Verified Listings",
-      desc: "Every property on our platform is personally verified by our team for safety and quality.",
-    },
+    { icon: Headphones, title: "24/7 Support", desc: "Our multilingual experts are always available to help you throughout your booking journey." },
+    { icon: Verified, title: "Price Match Guarantee", desc: "Find the same room at a lower price elsewhere and we will match it. Guaranteed." },
+    { icon: BadgeCheck, title: "Verified Listings", desc: "Every property on our platform is personally verified by our team for safety and quality." },
   ];
+
+  const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.08 } } };
+  const fadeUp = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { duration: 0.5 } } };
 
   return (
     <div className="min-h-screen">
 
       {/* ═══════════ HERO SECTION ═══════════ */}
       <section className="relative overflow-hidden bg-background-base">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12 md:py-16">
-          <div className="grid md:grid-cols-2 gap-10 items-center">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-8 md:py-12">
+          <div className="grid md:grid-cols-2 gap-8 items-center">
 
             {/* Left: Content */}
-            <div className="animate-slide-up">
-              <span className="lp-badge mb-5">
+            <motion.div variants={stagger} initial="hidden" animate="show">
+              <motion.span variants={fadeUp} className="lp-badge mb-5">
                 The Global Student Housing Marketplace
-              </span>
+              </motion.span>
 
-              <h1 className="text-4xl md:text-5xl font-extrabold leading-tight tracking-tight mt-4 text-on-surface">
+              <motion.h1 variants={fadeUp} className="text-4xl md:text-5xl font-extrabold leading-tight tracking-tight mt-4 text-text-primary">
                 Search, explore and{" "}
                 <span className="text-primary">
                   book your room!
                 </span>
-              </h1>
+              </motion.h1>
 
               {/* Search Bar */}
-              <div className="mt-8 flex items-center gap-2 max-w-xl">
+              <motion.form variants={fadeUp} onSubmit={handleSearch} className="mt-8 flex items-center gap-2 max-w-xl">
                 <div className="flex-1 relative">
-                  <span className="material-icons-round absolute left-3 top-1/2 -translate-y-1/2 text-on-muted text-lg">search</span>
+                  <Search className="input-icon-left text-text-muted" />
                   <input
                     type="text"
                     placeholder="Search by city, university or property"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="lp-input pl-10"
+                    className="lp-input input-has-icon-left"
                     id="hero-search-input"
                   />
                 </div>
-                <Link
-                  to={`/listings${searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ""}`}
+                <button
+                  type="submit"
                   className="btn-primary whitespace-nowrap flex items-center gap-1.5 text-sm"
                   id="hero-search-btn"
                 >
                   Search
-                </Link>
-              </div>
+                </button>
+              </motion.form>
 
               {/* Trust Badges */}
-              <div className="flex flex-wrap items-center gap-5 mt-6 text-sm text-on-surface-variant">
+              <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-5 mt-6 text-sm text-text-secondary">
                 {[
-                  { icon: "verified", text: "Verified listings" },
-                  { icon: "support_agent", text: "24/7 expert support" },
-                  { icon: "price_check", text: "Online price guarantee" },
-                ].map((badge) => (
-                  <span key={badge.text} className="flex items-center gap-1.5">
-                    <span className="material-icons-round text-base text-primary">
-                      {badge.icon}
+                  { icon: Verified, text: "Verified listings" },
+                  { icon: Headphones, text: "24/7 expert support" },
+                  { icon: BadgeCheck, text: "Online price guarantee" },
+                ].map((badge) => {
+                  const Icon = badge.icon;
+                  return (
+                    <span key={badge.text} className="flex items-center gap-1.5">
+                      <Icon className="w-4 h-4 text-primary" />
+                      {badge.text}
                     </span>
-                    {badge.text}
-                  </span>
-                ))}
-              </div>
-            </div>
+                  );
+                })}
+              </motion.div>
+            </motion.div>
 
             {/* Right: Hero Illustration */}
-            <div className="relative animate-fade-in hidden md:block">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="relative hidden md:block"
+            >
               <div className="relative rounded-2xl overflow-hidden shadow-2xl" style={{ aspectRatio: "4/3" }}>
                 <img
                   src="/hero-room.png"
@@ -125,37 +125,43 @@ export default function Home({ properties }) {
                   }}
                 />
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
 
       {/* ═══════════ STATS BAR ═══════════ */}
-      <section className="border-t border-b border-outline-variant">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+      <section className="border-t border-b border-border">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-6">
+          <motion.div
+            variants={stagger}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-50px" }}
+            className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center"
+          >
             {stats.map((stat) => (
-              <div key={stat.sub} className="anim-count">
-                <p className="text-3xl md:text-4xl font-extrabold text-on-surface">
+              <motion.div key={stat.sub} variants={fadeUp}>
+                <p className="text-3xl md:text-4xl font-extrabold text-text-primary">
                   {stat.value}
                 </p>
-                <p className="text-xs font-semibold uppercase tracking-widest mt-1 text-on-surface-variant">
+                <p className="text-xs font-semibold uppercase tracking-widest mt-1 text-text-secondary">
                   {stat.sub}
                 </p>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* ═══════════ REGIONAL SPOTLIGHT ═══════════ */}
-      <section className="px-6 lg:px-8 py-14 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+      <section className="px-6 lg:px-8 py-10 max-w-7xl mx-auto">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest mb-2 text-on-surface-variant">
+            <p className="text-xs font-bold uppercase tracking-widest mb-2 text-text-secondary">
               Regional Spotlight
             </p>
-            <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-on-surface">
+            <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-text-primary">
               Find Your Perfect College Home
             </h2>
           </div>
@@ -165,130 +171,157 @@ export default function Home({ properties }) {
             id="view-all-properties-link"
           >
             View all properties
-            <span className="material-icons-round text-base">arrow_forward</span>
+            <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
-          {featuredProperties.length > 0
-            ? featuredProperties.map((property) => (
-                <Link
-                  to={`/property/${property._id}`}
-                  key={property._id}
-                  className="lp-card group"
-                >
-                  {/* Image */}
-                  <div className="relative h-52 overflow-hidden">
-                    <img
-                      src={property.images?.[0] || "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600&h=400&fit=crop"}
-                      alt={property.title}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                    {/* Price Badge */}
-                    <span className="absolute bottom-3 left-3 text-xs font-bold px-3 py-1.5 rounded-lg bg-primary text-on-primary">
-                      From ₹{property.price?.toLocaleString()}/mo
-                    </span>
-                    {/* Top badge */}
-                    <span className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-primary/90 text-white">
-                      Top rated
-                    </span>
-                  </div>
-                  {/* Details */}
-                  <div className="p-4">
-                    <h3 className="font-bold tracking-tight text-base text-on-surface">
-                      {property.title}
-                    </h3>
-                    <p className="text-xs mt-1 flex items-center gap-1 text-on-surface-variant">
-                      <span className="material-icons-round text-xs">location_on</span>
-                      {property.location}
-                    </p>
-                    {/* Amenity Tags */}
-                    {property.amenities && property.amenities.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mt-3">
-                        {property.amenities.slice(0, 4).map((a, i) => (
-                          <span key={i} className="amenity-tag">{a}</span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </Link>
-              ))
-            : /* Skeleton placeholders */
-              [1, 2, 3].map((i) => (
+        <motion.div
+          variants={stagger}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, margin: "-50px" }}
+          className="grid md:grid-cols-3 gap-6"
+        >
+          {loading
+            ? [1, 2, 3].map((i) => (
                 <div key={i} className="lp-card">
                   <div className="h-52 animate-pulse bg-surface-bright" />
                   <div className="p-4 space-y-3">
-                    <div className="h-5 rounded animate-pulse w-3/4 bg-outline-variant" />
-                    <div className="h-4 rounded animate-pulse w-1/2 bg-outline-variant" />
-                    <div className="flex gap-2 mt-2">
-                      <div className="h-5 w-14 rounded animate-pulse bg-outline-variant" />
-                      <div className="h-5 w-14 rounded animate-pulse bg-outline-variant" />
-                    </div>
+                    <div className="h-5 rounded animate-pulse w-3/4 bg-border" />
+                    <div className="h-4 rounded animate-pulse w-1/2 bg-border" />
                   </div>
                 </div>
               ))
-          }
-        </div>
+            : featuredProperties.length > 0
+            ? featuredProperties.map((property) => (
+                <motion.div key={property._id} variants={fadeUp}>
+                  <Link
+                    to={`/property/${property._id}`}
+                    className="lp-card group block"
+                  >
+                    <div className="relative h-52 overflow-hidden">
+                      {property.images?.[0] ? (
+                        <img
+                          src={property.images[0]}
+                          alt={property.title}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-surface-bright">
+                          <Image className="w-10 h-10 text-text-muted" />
+                        </div>
+                      )}
+                      <span className="absolute bottom-3 left-3 text-xs font-bold px-3 py-1.5 rounded-[12px] bg-primary text-white">
+                        From ₹{property.price?.toLocaleString()}/mo
+                      </span>
+                      {property.type && (
+                        <span className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-primary/90 text-white">
+                          {property.type}
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <h3 className="font-bold tracking-tight text-base text-text-primary">
+                        {property.title}
+                      </h3>
+                      <p className="text-xs mt-1 flex items-center gap-1 text-text-secondary">
+                        <MapPin className="w-3 h-3" />
+                        {property.location}
+                      </p>
+                      {property.amenities && property.amenities.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 mt-3">
+                          {property.amenities.slice(0, 4).map((a, i) => (
+                            <span key={i} className="amenity-tag">{a}</span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                </motion.div>
+              ))
+            : (
+              <div className="col-span-3 text-center py-12 text-text-secondary">
+                <Building2 className="w-10 h-10 text-text-muted mb-2 mx-auto" />
+                <p className="text-sm">No properties listed yet. Be the first!</p>
+              </div>
+            )}
+        </motion.div>
       </section>
 
       {/* ═══════════ BOOKING STEPS ═══════════ */}
-      <section className="bg-surface-bright border-t border-outline-variant">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-16 text-center">
-          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-on-surface">
+      <section className="bg-surface-bright border-t border-border">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10 text-center">
+          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-text-primary">
             Booking your room is as easy as 1-2-3
           </h2>
-          <p className="mt-3 max-w-xl mx-auto text-sm text-on-surface-variant">
-            Experience a seamless journey from finding your ideal home to moving in with our streamlined booking process.
+          <p className="mt-2 max-w-xl mx-auto text-sm text-text-secondary">
+            Experience a seamless journey from finding your ideal home to moving in.
           </p>
 
-          <div className="grid md:grid-cols-3 gap-8 mt-12">
-            {steps.map((step) => (
-              <div key={step.num} className="flex flex-col items-center">
-                <div className="step-circle">
-                  {step.num}
-                </div>
-                <h3 className="text-lg font-bold mt-2 text-on-surface">
-                  {step.title}
-                </h3>
-                <p className="text-sm mt-2 max-w-xs text-on-surface-variant">
-                  {step.desc}
-                </p>
-              </div>
-            ))}
-          </div>
+          <motion.div
+            variants={stagger}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-50px" }}
+            className="grid md:grid-cols-3 gap-6 mt-8"
+          >
+            {steps.map((step) => {
+              const Icon = step.icon;
+              return (
+                <motion.div key={step.num} variants={fadeUp} className="flex flex-col items-center">
+                  <div className="step-circle">
+                    {step.num}
+                  </div>
+                  <h3 className="text-lg font-bold mt-2 text-text-primary">
+                    {step.title}
+                  </h3>
+                  <p className="text-sm mt-2 max-w-xs text-text-secondary">
+                    {step.desc}
+                  </p>
+                </motion.div>
+              );
+            })}
+          </motion.div>
         </div>
       </section>
 
       {/* ═══════════ WHY STUDENTS CHOOSE US ═══════════ */}
       <section className="bg-primary">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-16">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10">
+          <div className="grid md:grid-cols-2 gap-8 items-center">
 
-            {/* Left: Features */}
-            <div>
-              <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white mb-2">
+            <motion.div
+              variants={stagger}
+              initial="hidden"
+              whileInView="show"
+              viewport={{ once: true, margin: "-50px" }}
+            >
+              <motion.h2 variants={fadeUp} className="text-2xl md:text-3xl font-extrabold tracking-tight text-white mb-2">
                 Why students choose
-              </h2>
-              <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white mb-10">
+              </motion.h2>
+              <motion.h2 variants={fadeUp} className="text-2xl md:text-3xl font-extrabold tracking-tight text-white mb-6">
                 StayBuddy
-              </h2>
+              </motion.h2>
 
-              <div className="space-y-6">
-                {features.map((f) => (
-                  <div key={f.title} className="flex items-start gap-4">
-                    <div className="feature-icon">
-                      <span className="material-icons-round text-white text-lg">{f.icon}</span>
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-white text-base">{f.title}</h3>
-                      <p className="text-sm mt-1 text-white/75">
-                        {f.desc}
-                      </p>
-                    </div>
-                  </div>
-                ))}
+              <div className="space-y-5">
+                {features.map((f) => {
+                  const Icon = f.icon;
+                  return (
+                    <motion.div key={f.title} variants={fadeUp} className="flex items-start gap-4">
+                      <div className="feature-icon">
+                        <Icon className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-white text-base">{f.title}</h3>
+                        <p className="text-sm mt-1 text-white/75">
+                          {f.desc}
+                        </p>
+                      </div>
+                    </motion.div>
+                  );
+                })}
               </div>
-            </div>
+            </motion.div>
 
             {/* Right: Image + Trust Badge */}
             <div className="relative hidden md:block">
@@ -303,32 +336,42 @@ export default function Home({ properties }) {
                   }}
                 />
               </div>
-              {/* Trustpilot-style badge */}
-              <div className="absolute -bottom-4 -right-4 rounded-xl p-4 shadow-xl bg-white">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.3 }}
+                className="absolute -bottom-4 -right-4 rounded-xl p-4 shadow-xl bg-white"
+              >
                 <p className="text-3xl font-extrabold text-[#00B67A]">4.8/5</p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider mt-0.5 text-on-surface-variant">
+                <p className="text-[10px] font-semibold uppercase tracking-wider mt-0.5 text-text-secondary">
                   Trustpilot Score
                 </p>
                 <div className="flex gap-0.5 mt-1">
                   {[1,2,3,4,5].map((i) => (
-                    <span key={i} className="material-icons-round text-sm" style={{ color: i <= 4 ? "#00B67A" : "#D1D5DB" }}>star</span>
+                    <Star key={i} className="w-3.5 h-3.5" style={{ color: i <= 4 ? "#00B67A" : "#D1D5DB", fill: i <= 4 ? "#00B67A" : "none" }} />
                   ))}
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
         </div>
       </section>
 
       {/* ═══════════ CTA SECTION ═══════════ */}
-      <section className="bg-surface-bright border-t border-outline-variant">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-16">
-          <div className="rounded-2xl p-8 md:p-12 flex flex-col md:flex-row items-center gap-10 bg-white border border-outline-variant">
+      <section className="bg-surface-bright border-t border-border">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center gap-8 bg-white border border-border"
+          >
             <div className="flex-1">
-              <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-on-surface">
+              <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-text-primary">
                 Own a property near campus?
               </h2>
-              <p className="mt-3 max-w-md text-sm text-on-surface-variant">
+              <p className="mt-3 max-w-md text-sm text-text-secondary">
                 List your space on StayBuddy and reach thousands of verified students. We handle the details, you handle the keys.
               </p>
               <div className="flex gap-3 mt-6">
@@ -336,21 +379,21 @@ export default function Home({ properties }) {
                   Start Listing
                 </Link>
                 <Link to="/listings" className="btn-secondary text-sm" id="cta-how-it-works">
-                  How It Works
+                  Browse Rooms
                 </Link>
               </div>
             </div>
             <div className="shrink-0 hidden md:block">
-              <div className="w-48 h-60 rounded-2xl flex items-center justify-center relative overflow-hidden bg-primary-light border-2 border-dashed border-primary">
+              <div className="w-48 h-60 rounded-2xl flex items-center justify-center relative overflow-hidden bg-primary/5 border-2 border-dashed border-primary">
                 <div className="text-center">
-                  <span className="material-icons-round text-4xl text-primary">apartment</span>
+                  <Building2 className="w-10 h-10 text-primary mx-auto" />
                   <p className="text-xs font-medium mt-2 text-primary">
                     Your listing<br/>goes here
                   </p>
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 

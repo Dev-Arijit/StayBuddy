@@ -2,127 +2,208 @@ import { useEffect, useState } from "react";
 import PropertyCard from "../PropertyCard";
 import ConfirmModal from "./ConfirmModal";
 import EditPropertyModal from "./EditPropertyModal";
+import API from "../../services/api";
+import { useToast } from "../../context/ToastContext";
+import EmptyState from "../ui/EmptyState";
+import Card from "../ui/Card";
+import { CardSkeleton } from "../ui/Skeleton";
+import { Plus, Building2, Eye, Phone, Wallet, Edit3, Trash2 } from "lucide-react";
+import { motion } from "framer-motion";
 
 export default function OwnerProperties({ onAddProperty }) {
   const [properties, setProperties] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [deleteId, setDeleteId] = useState(null);
   const [editingProperty, setEditingProperty] = useState(null);
-  const token = localStorage.getItem("token");
+  const [togglingId, setTogglingId] = useState(null);
+  const toast = useToast();
 
   const fetchProperties = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/properties/owner/me", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const result = await res.json();
-      if (result.success) setProperties(result.data);
-    } catch (err) { console.error(err); }
+      const res = await API.get("/properties/owner/me");
+      if (res.data.success) setProperties(res.data.data);
+    } catch (err) {
+      console.error(err);
+    }
+    setLoading(false);
   };
 
   useEffect(() => { fetchProperties(); }, []);
 
   const confirmDelete = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/properties/${deleteId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const result = await res.json();
-      if (result.success) setProperties((prev) => prev.filter((p) => p._id !== deleteId));
-      setDeleteId(null);
-    } catch (err) { console.error(err); }
+      const res = await API.delete(`/properties/${deleteId}`);
+      if (res.data.success) {
+        setProperties((prev) => prev.filter((p) => p._id !== deleteId));
+        toast.success("Property deleted successfully");
+      }
+    } catch {
+      toast.error("Failed to delete property");
+    }
+    setDeleteId(null);
+  };
+
+  const toggleAvailability = async (propertyId) => {
+    setTogglingId(propertyId);
+    try {
+      const res = await API.patch(`/properties/${propertyId}/availability`);
+      if (res.data.success) {
+        setProperties((prev) =>
+          prev.map((p) =>
+            p._id === propertyId ? { ...p, available: res.data.data.available } : p
+          )
+        );
+        toast.success(`Property marked as ${res.data.data.available ? "available" : "unavailable"}`);
+      }
+    } catch {
+      toast.error("Failed to toggle availability");
+    }
+    setTogglingId(null);
   };
 
   const saveEdit = async (formData) => {
-    const res = await fetch(`http://localhost:5000/api/properties/${editingProperty._id}`, {
-      method: "PUT",
-      headers: { Authorization: `Bearer ${token}` },
-      body: formData
-    });
-    const result = await res.json();
-    if (result.success) {
-      setProperties(prev => prev.map(p => p._id === editingProperty._id ? result.data : p));
-      setEditingProperty(null);
+    try {
+      const res = await API.put(`/properties/${editingProperty._id}`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      if (res.data.success) {
+        setProperties((prev) =>
+          prev.map((p) => (p._id === editingProperty._id ? res.data.data : p))
+        );
+        setEditingProperty(null);
+        toast.success("Property updated successfully");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to update property");
     }
   };
 
   const totalRevenue = properties.reduce((s, p) => s + (p.price || 0), 0);
   const totalViews = properties.reduce((s, p) => s + (p.views || 0), 0);
+  const availableCount = properties.filter((p) => p.available).length;
 
-  const miniStats = [
-    { label: "Total Assets", value: properties.length, color: "text-on-surface" },
-    { label: "Available", value: properties.length, color: "text-tertiary", uppercase: true },
-    { label: "Occupancy Rate", value: totalViews > 0 ? `${Math.min(95, Math.round((properties.length / Math.max(totalViews, 1)) * 100 * 10))}%` : "75%", color: "text-on-surface" },
-    { label: "Monthly Rev.", value: `₹${totalRevenue.toLocaleString()}`, color: "text-primary", uppercase: true },
-  ];
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => <div key={i} className="h-20 skeleton rounded-[16px]" />)}
+        </div>
+        <div className="space-y-4">
+          {[1, 2, 3].map((i) => <div key={i} className="h-32 skeleton rounded-[16px]" />)}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-on-surface tracking-tight">Managed Properties</h1>
-          <p className="text-sm text-on-surface-variant mt-1">
-            Monitor performance and manage status for your {properties.length} active listings.
+          <h1 className="text-2xl font-bold text-text-primary tracking-tight">Managed Properties</h1>
+          <p className="text-sm text-text-secondary mt-1">
+            {properties.length} {properties.length === 1 ? "listing" : "listings"} · {availableCount} available
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <button className="btn-secondary text-xs flex items-center gap-1.5">
-            <span className="material-icons-round text-sm">filter_alt</span>
-            Status: All
+        {onAddProperty && (
+          <button onClick={onAddProperty} className="btn-primary text-xs flex items-center gap-1.5">
+            <Plus className="w-3.5 h-3.5" />
+            Add New Property
           </button>
-          <button className="btn-secondary text-xs flex items-center gap-1.5">
-            <span className="material-icons-round text-sm">location_on</span>
-            Location
-          </button>
-          {onAddProperty && (
-            <button onClick={onAddProperty} className="btn-primary text-xs flex items-center gap-1.5">
-              <span className="material-icons-round text-sm">add</span>
-              Add New Property
-            </button>
-          )}
-        </div>
+        )}
       </div>
 
       {/* Mini Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        {miniStats.map((s) => (
-          <div key={s.label} className="bg-surface-container rounded-xl border border-outline-variant p-4">
-            <p className={`text-[10px] font-semibold tracking-[0.12em] ${s.uppercase ? s.color : 'text-on-muted'} uppercase`}>{s.label}</p>
-            <p className={`text-xl font-bold ${s.color} mt-1`}>{s.value}</p>
-          </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
+        {[
+          { label: "Total Listings", value: properties.length, icon: Building2 },
+          { label: "Available", value: availableCount, icon: Building2, color: "text-success" },
+          { label: "Total Views", value: totalViews, icon: Eye },
+          { label: "Listed Revenue", value: `₹${totalRevenue.toLocaleString()}`, icon: Wallet, color: "text-primary" },
+        ].map((s) => (
+          <Card key={s.label} padding="p-4" hover={false} animate={false}>
+            <p className="text-[10px] font-semibold tracking-[0.12em] text-text-muted uppercase">{s.label}</p>
+            <p className={`text-xl font-bold ${s.color || 'text-text-primary'} mt-1`}>{s.value}</p>
+          </Card>
         ))}
       </div>
 
-      {/* Property Grid */}
-      <div className="grid md:grid-cols-3 gap-5 stagger-children">
-        {properties.map((p) => (
-          <PropertyCard
-            key={p._id}
-            property={p}
-            variant="managed"
-            showActions
-            onDelete={() => setDeleteId(p._id)}
-            onEdit={() => setEditingProperty(p)}
-          />
-        ))}
-      </div>
-
-      {properties.length === 0 && (
-        <div className="text-center py-16">
-          <span className="material-icons-round text-5xl text-on-muted mb-3 block">home_work</span>
-          <h3 className="text-lg font-medium text-on-surface mb-1">No properties yet</h3>
-          <p className="text-on-surface-variant text-sm mb-4">Start by adding your first property.</p>
-          {onAddProperty && (
-            <button onClick={onAddProperty} className="btn-primary text-sm">Add Property</button>
-          )}
+      {/* Property List */}
+      {properties.length === 0 ? (
+        <EmptyState
+          icon={Building2}
+          title="No properties yet"
+          description="Start by adding your first property."
+          actionLabel="Add Property"
+          onAction={onAddProperty}
+        />
+      ) : (
+        <div className="space-y-4">
+          {properties.map((p, i) => (
+            <motion.div
+              key={p._id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.06, duration: 0.35 }}
+              className="bg-card rounded-[16px] border border-border p-4 flex flex-col md:flex-row gap-4 hover:border-primary/20 transition-colors"
+            >
+              <img
+                src={p.images?.[0] || "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=200&h=150&fit=crop"}
+                alt={p.title}
+                className="w-full md:w-40 h-28 object-cover rounded-[12px] shrink-0"
+              />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between gap-2 flex-wrap">
+                  <div>
+                    <h3 className="font-semibold text-text-primary">{p.title}</h3>
+                    <p className="text-xs text-text-secondary mt-0.5">{p.location}</p>
+                  </div>
+                  <span className="text-primary font-bold text-sm">₹{p.price?.toLocaleString()}/mo</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-text-secondary">
+                  <span className="flex items-center gap-1">
+                    <Eye className="w-3.5 h-3.5" /> {p.views || 0} views
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Phone className="w-3.5 h-3.5" /> {p.contactClicks || 0} contacts
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 mt-3">
+                  <button
+                    onClick={() => toggleAvailability(p._id)}
+                    disabled={togglingId === p._id}
+                    className={`text-xs px-3 py-1.5 rounded-[10px] border font-medium transition-colors ${
+                      p.available
+                        ? "bg-success/10 text-success border-success/20 hover:bg-danger/10 hover:text-danger hover:border-danger/20"
+                        : "bg-danger/10 text-danger border-danger/20 hover:bg-success/10 hover:text-success hover:border-success/20"
+                    }`}
+                  >
+                    {togglingId === p._id ? "..." : p.available ? "✓ Available" : "× Unavailable"}
+                  </button>
+                  <button
+                    onClick={() => setEditingProperty(p)}
+                    className="btn-secondary text-xs py-1.5 px-3 flex items-center gap-1"
+                  >
+                    <Edit3 className="w-3 h-3" /> Edit
+                  </button>
+                  <button
+                    onClick={() => setDeleteId(p._id)}
+                    className="text-xs py-1.5 px-3 rounded-[10px] border border-danger/20 text-danger bg-danger/5 hover:bg-danger/10 transition-colors flex items-center gap-1"
+                  >
+                    <Trash2 className="w-3 h-3" /> Delete
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          ))}
         </div>
       )}
 
+      {/* Modals */}
       {deleteId && (
         <ConfirmModal
           title="Delete Property"
-          message="Are you sure you want to delete this property? This action cannot be undone."
+          message="Are you sure you want to delete this property? This action cannot be undone and all associated bookings will be affected."
           onConfirm={confirmDelete}
           onCancel={() => setDeleteId(null)}
         />

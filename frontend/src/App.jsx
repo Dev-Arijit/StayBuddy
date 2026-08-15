@@ -1,5 +1,8 @@
-import { useState, useEffect } from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ToastProvider } from "./context/ToastContext";
+import ScrollToTop from "./components/ScrollToTop";
+import BackToTop from "./components/BackToTop";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
@@ -8,37 +11,43 @@ import PropertyDetails from "./pages/PropertyDetails";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import NotFound from "./pages/NotFound";
+
+// Protected route — redirects to /login if not authenticated
+function ProtectedRoute({ children }) {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  return children;
+}
 
 function AppContent() {
-  const [properties, setProperties] = useState([]);
   const location = useLocation();
-
   const isDashboard = location.pathname.startsWith("/dashboard");
-  const isAuth = location.pathname === "/login" || location.pathname === "/register";
-
-  useEffect(() => {
-    fetch("http://localhost:5000/api/properties")
-      .then((res) => res.json())
-      .then((result) => {
-        if (result.success) setProperties(result.data);
-      })
-      .catch((err) => console.error(err));
-  }, []);
+  const isAuth =
+    location.pathname === "/login" || location.pathname === "/register";
 
   return (
     <>
-      {/* Show Navbar on all pages except auth */}
+      <ScrollToTop />
       {!isAuth && <Navbar />}
       <Routes>
-        <Route path="/" element={<Home properties={properties} />} />
-        <Route path="/listings" element={<Listings properties={properties} />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/listings" element={<Listings />} />
         <Route path="/property/:id" element={<PropertyDetails />} />
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
-      {/* Show Footer on non-auth, non-dashboard pages */}
       {!isAuth && !isDashboard && <Footer />}
+      <BackToTop />
     </>
   );
 }
@@ -46,7 +55,11 @@ function AppContent() {
 function App() {
   return (
     <BrowserRouter>
-      <AppContent />
+      <AuthProvider>
+        <ToastProvider>
+          <AppContent />
+        </ToastProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

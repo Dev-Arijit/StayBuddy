@@ -1,123 +1,229 @@
-import { useState, useContext } from "react";
-import { AuthContext } from "../../context/AuthContext";
+import { useState } from "react";
+import { useToast } from "../../context/ToastContext";
+import API from "../../services/api";
+import { motion } from "framer-motion";
+import {
+  Lock, Eye, EyeOff, Bell, BookOpen, MessageSquare, Tag, BarChart3,
+  AlertTriangle, Trash2, Loader2, KeyRound,
+} from "lucide-react";
 
 export default function Settings() {
-  const { user } = useContext(AuthContext);
+  const toast = useToast();
 
-  const [profile, setProfile] = useState({
-    name: user?.name || "", email: user?.email || "", phone: user?.phone || ""
+  // Password change
+  const [pwForm, setPwForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
   });
-  const [saved, setSaved] = useState(false);
+  const [pwLoading, setPwLoading] = useState(false);
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [showNewPw, setShowNewPw] = useState(false);
 
-  const handleChange = (e) => {
-    setProfile({ ...profile, [e.target.name]: e.target.value });
-    setSaved(false);
-  };
+  // Notifications (local state, no backend needed)
+  const [notifSettings, setNotifSettings] = useState({
+    bookingUpdates: true,
+    newMessages: true,
+    promotions: false,
+    weeklyReport: true,
+  });
 
-  const handleSave = async (e) => {
+  const handlePwSubmit = async (e) => {
     e.preventDefault();
-    const token = localStorage.getItem("token");
+    if (pwForm.newPassword !== pwForm.confirmPassword) {
+      toast.error("New passwords do not match");
+      return;
+    }
+    if (pwForm.newPassword.length < 6) {
+      toast.error("New password must be at least 6 characters");
+      return;
+    }
+    setPwLoading(true);
     try {
-      const res = await fetch("http://localhost:5000/api/users/profile", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify(profile)
+      const res = await API.put("/auth/change-password", {
+        currentPassword: pwForm.currentPassword,
+        newPassword: pwForm.newPassword,
       });
-      const result = await res.json();
-      if (result.success) setSaved(true);
-      else alert(result.message || "Failed to update profile");
-    } catch (err) { console.error(err); setSaved(true); }
+      if (res.data.success) {
+        toast.success("Password changed successfully!");
+        setPwForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to change password");
+    }
+    setPwLoading(false);
   };
 
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-on-surface tracking-tight mb-1">Settings</h1>
-      <p className="text-sm text-on-surface-variant mb-8">Manage your account preferences and profile information.</p>
+  const toggleNotif = (key) => {
+    setNotifSettings((prev) => ({ ...prev, [key]: !prev[key] }));
+    toast.info("Notification preference updated");
+  };
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Profile */}
-        <div className="bg-surface-container rounded-xl border border-outline-variant p-6">
-          <h2 className="text-lg font-semibold text-on-surface mb-5 tracking-tight flex items-center gap-2">
-            <span className="material-icons-round text-primary">person</span>
-            Profile Information
-          </h2>
-          <form onSubmit={handleSave} className="space-y-4">
-            <div>
-              <label className="text-[10px] uppercase tracking-wider text-on-muted block mb-1.5">Full Name</label>
-              <input name="name" value={profile.name} onChange={handleChange} className="input-base w-full text-sm" />
+  const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.08 } } };
+  const fadeUp = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } };
+
+  const notifItems = [
+    { key: "bookingUpdates", label: "Booking Updates", desc: "Get notified when your booking status changes", icon: BookOpen },
+    { key: "newMessages", label: "New Messages", desc: "Receive alerts for new messages from owners/students", icon: MessageSquare },
+    { key: "weeklyReport", label: "Weekly Report", desc: "Get a weekly summary of your activity (Owners)", icon: BarChart3 },
+    { key: "promotions", label: "Promotions", desc: "Receive promotional offers and discounts", icon: Tag },
+  ];
+
+  return (
+    <motion.div variants={stagger} initial="hidden" animate="show">
+      <motion.h1 variants={fadeUp} className="text-2xl font-bold text-text-primary tracking-tight mb-1">Settings</motion.h1>
+      <motion.p variants={fadeUp} className="text-sm text-text-secondary mb-5">Manage your account security and preferences.</motion.p>
+
+      <div className="space-y-4 max-w-2xl">
+
+        {/* Password Change */}
+        <motion.div variants={fadeUp} className="bg-card rounded-[16px] border border-border p-6">
+          <div className="flex items-center gap-2 mb-5">
+            <div className="w-9 h-9 rounded-[12px] bg-primary/10 flex items-center justify-center">
+              <Lock className="w-4.5 h-4.5 text-primary" />
             </div>
+            <h2 className="text-base font-semibold text-text-primary">Change Password</h2>
+          </div>
+
+          <form onSubmit={handlePwSubmit} className="space-y-4">
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-on-muted block mb-1.5">Email</label>
-              <input name="email" type="email" value={profile.email} onChange={handleChange} className="input-base w-full text-sm" />
+              <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Current Password</label>
+              <div className="relative">
+                <input
+                  type={showCurrentPw ? "text" : "password"}
+                  placeholder="••••••••"
+                  required
+                  className="input-base w-full text-sm input-has-icon-right"
+                  value={pwForm.currentPassword}
+                  onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPw(!showCurrentPw)}
+                  className="input-icon-right text-text-muted hover:text-text-primary transition-colors"
+                >
+                  {showCurrentPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
-            <div>
-              <label className="text-[10px] uppercase tracking-wider text-on-muted block mb-1.5">Phone</label>
-              <input name="phone" value={profile.phone} onChange={handleChange} className="input-base w-full text-sm" />
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">New Password</label>
+                <div className="relative">
+                  <input
+                    type={showNewPw ? "text" : "password"}
+                    placeholder="Min. 6 characters"
+                    required
+                    minLength={6}
+                    className="input-base w-full text-sm input-has-icon-right"
+                    value={pwForm.newPassword}
+                    onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPw(!showNewPw)}
+                    className="input-icon-right text-text-muted hover:text-text-primary transition-colors"
+                  >
+                    {showNewPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Confirm New Password</label>
+                <input
+                  type="password"
+                  placeholder="Repeat password"
+                  required
+                  className="input-base w-full text-sm"
+                  value={pwForm.confirmPassword}
+                  onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })}
+                />
+              </div>
             </div>
-            <button type="submit" className="btn-primary text-sm">
-              Save Changes
-            </button>
-            {saved && (
-              <p className="text-tertiary text-sm flex items-center gap-1">
-                <span className="material-icons-round text-base">check_circle</span>
-                Profile updated successfully
-              </p>
-            )}
+
+            <motion.button
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
+              type="submit"
+              disabled={pwLoading}
+              className="btn-primary text-sm py-2.5 px-5 flex items-center gap-2 disabled:opacity-50"
+            >
+              {pwLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Updating...
+                </>
+              ) : (
+                <>
+                  <KeyRound className="w-4 h-4" />
+                  Update Password
+                </>
+              )}
+            </motion.button>
           </form>
-        </div>
+        </motion.div>
 
-        {/* Notifications & Account */}
-        <div className="space-y-6">
-          <div className="bg-surface-container rounded-xl border border-outline-variant p-6">
-            <h2 className="text-lg font-semibold text-on-surface mb-5 tracking-tight flex items-center gap-2">
-              <span className="material-icons-round text-primary">notifications</span>
-              Notification Preferences
-            </h2>
-            <div className="space-y-4">
-              <NotifToggle label="Email notifications for new bookings" defaultOn={true} />
-              <NotifToggle label="SMS alerts for contact requests" defaultOn={true} />
-              <NotifToggle label="Weekly performance summary" defaultOn={false} />
-              <NotifToggle label="Marketing and promotional emails" defaultOn={false} />
+        {/* Notification Preferences */}
+        <motion.div variants={fadeUp} className="bg-card rounded-[16px] border border-border p-6">
+          <div className="flex items-center gap-2 mb-5">
+            <div className="w-9 h-9 rounded-[12px] bg-primary/10 flex items-center justify-center">
+              <Bell className="w-4.5 h-4.5 text-primary" />
             </div>
+            <h2 className="text-base font-semibold text-text-primary">Notification Preferences</h2>
           </div>
 
-          <div className="bg-surface-container rounded-xl border border-outline-variant p-6">
-            <h2 className="text-lg font-semibold text-on-surface mb-4 tracking-tight flex items-center gap-2">
-              <span className="material-icons-round text-primary">admin_panel_settings</span>
-              Account
-            </h2>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 rounded-lg bg-surface border border-outline-variant">
-                <span className="text-sm text-on-surface-variant">Role</span>
-                <span className="badge-occupied text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md">{user?.role || "N/A"}</span>
-              </div>
-              <div className="flex items-center justify-between p-3 rounded-lg bg-surface border border-outline-variant">
-                <span className="text-sm text-on-surface-variant">Account Status</span>
-                <span className="badge-available text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md">Active</span>
-              </div>
-            </div>
-            <p className="text-on-muted text-xs mt-4 flex items-center gap-1">
-              <span className="material-icons-round text-xs">info</span>
-              Password change and account deletion are managed through the backend.
-            </p>
+          <div className="space-y-4">
+            {notifItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.key} className="flex items-center justify-between gap-4 py-2">
+                  <div className="flex items-start gap-3">
+                    <Icon className="w-4 h-4 text-text-muted mt-0.5 shrink-0" />
+                    <div>
+                      <p className="text-sm font-medium text-text-primary">{item.label}</p>
+                      <p className="text-xs text-text-secondary mt-0.5">{item.desc}</p>
+                    </div>
+                  </div>
+                  {/* Toggle switch */}
+                  <button
+                    onClick={() => toggleNotif(item.key)}
+                    className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${
+                      notifSettings[item.key] ? "bg-primary" : "bg-border"
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                        notifSettings[item.key] ? "translate-x-5" : "translate-x-0"
+                      }`}
+                    />
+                  </button>
+                </div>
+              );
+            })}
           </div>
-        </div>
+        </motion.div>
+
+        {/* Danger Zone */}
+        <motion.div variants={fadeUp} className="bg-danger/5 rounded-[16px] border border-danger/20 p-6">
+          <div className="flex items-center gap-2 mb-3">
+            <div className="w-9 h-9 rounded-[12px] bg-danger/10 flex items-center justify-center">
+              <AlertTriangle className="w-4.5 h-4.5 text-danger" />
+            </div>
+            <h2 className="text-base font-semibold text-danger">Danger Zone</h2>
+          </div>
+          <p className="text-sm text-danger/80 mb-4">Once you delete your account, there is no going back.</p>
+          <motion.button
+            whileHover={{ scale: 1.01 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => toast.error("Please contact support@staybuddy.com to delete your account")}
+            className="text-sm text-danger border border-danger/30 px-4 py-2 rounded-[12px] hover:bg-danger/10 transition-colors flex items-center gap-2"
+          >
+            <Trash2 className="w-4 h-4" />
+            Delete Account
+          </motion.button>
+        </motion.div>
       </div>
-    </div>
-  );
-}
-
-function NotifToggle({ label, defaultOn }) {
-  const [on, setOn] = useState(defaultOn);
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-sm text-on-surface-variant">{label}</span>
-      <button
-        onClick={() => setOn(!on)}
-        className={`w-11 h-6 rounded-full transition-colors relative ${on ? "bg-primary" : "bg-outline-variant"}`}
-      >
-        <span className={`block w-4 h-4 bg-white rounded-full absolute top-1 transition-transform shadow-sm ${on ? "translate-x-6" : "translate-x-1"}`} />
-      </button>
-    </div>
+    </motion.div>
   );
 }

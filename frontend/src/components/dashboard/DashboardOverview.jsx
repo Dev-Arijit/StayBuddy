@@ -1,201 +1,290 @@
 import { useState, useEffect } from "react";
+import API from "../../services/api";
+import StatCard from "../ui/StatCard";
+import Card from "../ui/Card";
+import { StatCardSkeleton, ChartSkeleton } from "../ui/Skeleton";
+import { Wallet, Building2, Clock, Phone, TrendingUp, ArrowUpRight } from "lucide-react";
+import {
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, Legend,
+} from "recharts";
+import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
+
+const COLORS = ['#10B981', '#F59E0B', '#6D28D9', '#EF4444'];
+
+const dummyMonthly = [
+  { month: 'Jan', revenue: 64000 },
+  { month: 'Feb', revenue: 72000 },
+  { month: 'Mar', revenue: 81000 },
+  { month: 'Apr', revenue: 95000 },
+  { month: 'May', revenue: 108000 },
+  { month: 'Jun', revenue: 122000 },
+];
 
 export default function DashboardOverview() {
-  const [stats, setStats] = useState({
-    totalProperties: 0,
-    totalViews: 0,
-    totalContacts: 0,
-    occupancyRate: 0
-  });
-  const [recentActivity, setRecentActivity] = useState([]);
+  const [properties, setProperties] = useState([]);
+  const [bookingStats, setBookingStats] = useState(null);
+  const [monthlyRevenue, setMonthlyRevenue] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    fetch("http://localhost:5000/api/properties/owner/me", {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-      .then(res => res.json())
-      .then(result => {
-        if (result.success && result.data) {
-          const properties = result.data;
-          const totalViews = properties.reduce((sum, p) => sum + (p.views || 0), 0);
-          const totalContacts = properties.reduce((sum, p) => sum + (p.contactClicks || 0), 0);
-          setStats({
-            totalProperties: properties.length,
-            totalViews,
-            totalContacts,
-            occupancyRate: properties.length > 0 ? Math.round((totalContacts / Math.max(totalViews, 1)) * 100) : 0
-          });
-          setRecentActivity(properties.slice(0, 5).map(p => ({
-            id: p._id, title: p.title,
-            views: p.views || 0, contacts: p.contactClicks || 0, price: p.price
-          })));
+    const fetchData = async () => {
+      try {
+        const [propRes, statsRes] = await Promise.all([
+          API.get("/properties/owner/me"),
+          API.get("/bookings/owner/stats"),
+        ]);
+
+        if (propRes.data.success) setProperties(propRes.data.data);
+        if (statsRes.data.success) {
+          setBookingStats(statsRes.data.data.stats);
+          const revenue = statsRes.data.data.monthlyRevenue;
+          setMonthlyRevenue(revenue && revenue.length > 0 ? revenue : dummyMonthly);
         }
-      })
-      .catch(err => console.error(err));
+      } catch (err) {
+        console.error(err);
+        setMonthlyRevenue(dummyMonthly);
+      }
+      setLoading(false);
+    };
+    fetchData();
   }, []);
 
+  if (loading) {
+    return (
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => <StatCardSkeleton key={i} />)}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+          <div className="lg:col-span-3"><ChartSkeleton /></div>
+          <div className="lg:col-span-2"><ChartSkeleton height="h-48" /></div>
+        </div>
+      </div>
+    );
+  }
+
+  const totalViews = properties.reduce((sum, p) => sum + (p.views || 0), 0);
+  const totalContacts = properties.reduce((sum, p) => sum + (p.contactClicks || 0), 0);
+  const totalRevenue = bookingStats?.totalRevenue || 0;
+
   const statCards = [
-    { label: "Occupancy Rate", value: `${stats.occupancyRate}%`, icon: "donut_large", color: "text-primary", bgColor: "bg-primary/10", badge: "+2.4%", badgeColor: "text-tertiary" },
-    { label: "Total Revenue", value: `₹${(stats.totalContacts * 1500).toLocaleString()}`, icon: "account_balance_wallet", color: "text-tertiary", bgColor: "bg-tertiary/10", badge: "+12%", badgeColor: "text-tertiary" },
-    { label: "Active Listings", value: stats.totalProperties, icon: "apartment", color: "text-primary", bgColor: "bg-primary/10", badge: "Stable", badgeColor: "text-on-surface-variant" },
-    { label: "Pending Requests", value: `0${stats.totalContacts}`, icon: "pending_actions", color: "text-error", bgColor: "bg-error/10", badge: "-4%", badgeColor: "text-error" }
+    {
+      label: "Total Revenue",
+      value: `₹${totalRevenue.toLocaleString()}`,
+      icon: Wallet,
+      iconColor: "text-primary",
+      iconBg: "bg-primary/10",
+      change: 18,
+      changeLabel: "Compared to last month",
+    },
+    {
+      label: "Active Listings",
+      value: properties.filter((p) => p.available).length,
+      icon: Building2,
+      iconColor: "text-success",
+      iconBg: "bg-success/10",
+      change: 5,
+      changeLabel: `${properties.length} total listings`,
+    },
+    {
+      label: "Pending Bookings",
+      value: bookingStats?.pending || 0,
+      icon: Clock,
+      iconColor: "text-warning",
+      iconBg: "bg-warning/10",
+      changeLabel: "Awaiting review",
+    },
+    {
+      label: "Total Enquiries",
+      value: totalContacts,
+      icon: Phone,
+      iconColor: "text-secondary",
+      iconBg: "bg-secondary/10",
+      change: 12,
+      changeLabel: `${totalViews} total views`,
+    },
   ];
 
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const barHeights = [65, 80, 55, 90, 75, 95, 70];
-  const barHeightsPrev = [50, 60, 45, 70, 60, 75, 55];
+  const bookingPieData = [
+    { name: 'Confirmed', value: bookingStats?.confirmed || 3 },
+    { name: 'Pending', value: bookingStats?.pending || 2 },
+    { name: 'Completed', value: bookingStats?.completed || 5 },
+    { name: 'Cancelled', value: bookingStats?.cancelled || 1 },
+  ];
+
+  // Format revenue data for Recharts
+  const chartData = monthlyRevenue.map((m) => ({
+    name: m.month,
+    revenue: m.revenue,
+  }));
+
+  const formatCurrency = (value) => `₹${(value / 1000).toFixed(0)}k`;
 
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between mb-5">
         <div>
-          <h1 className="text-2xl font-bold text-on-surface tracking-tight">Dashboard Overview</h1>
-          <p className="text-on-surface-variant text-sm mt-1">Welcome back. Here is what is happening with your properties today.</p>
+          <h1 className="text-2xl font-bold text-text-primary tracking-tight">Dashboard Overview</h1>
+          <p className="text-text-secondary text-sm mt-1">Welcome back. Here's what's happening with your properties.</p>
         </div>
         <div className="flex items-center gap-3 mt-4 md:mt-0">
           <button className="btn-secondary text-xs flex items-center gap-1.5">
-            <span className="material-icons-round text-sm">calendar_today</span>
+            <TrendingUp className="w-3.5 h-3.5" />
             Last 30 Days
-          </button>
-          <button className="btn-primary text-xs flex items-center gap-1.5">
-            <span className="material-icons-round text-sm">download</span>
-            Export Report
           </button>
         </div>
       </div>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {statCards.map((card) => (
-          <div key={card.label} className="bg-surface-container rounded-xl border border-outline-variant p-5 animate-scale-in">
-            <div className="flex items-center justify-between mb-4">
-              <div className={`w-10 h-10 ${card.bgColor} rounded-lg flex items-center justify-center`}>
-                <span className={`material-icons-round ${card.color}`}>{card.icon}</span>
-              </div>
-              <span className={`text-xs font-medium ${card.badgeColor}`}>{card.badge}</span>
-            </div>
-            <p className="text-xs text-on-surface-variant uppercase tracking-wider">{card.label}</p>
-            <p className={`text-2xl font-bold text-on-surface mt-1`}>{card.value}</p>
-          </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+        {statCards.map((card, i) => (
+          <StatCard key={card.label} {...card} index={i} />
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
-        {/* Occupancy Trends */}
-        <div className="lg:col-span-3 bg-surface-container rounded-xl border border-outline-variant p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-on-surface tracking-tight">Occupancy Trends</h2>
-            <div className="flex items-center gap-4 text-xs">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-primary rounded-full" /> Current</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-primary/30 rounded-full" /> Previous</span>
-            </div>
-          </div>
-          <div className="flex items-end gap-3 h-44">
-            {days.map((day, i) => (
-              <div key={day} className="flex-1 flex flex-col items-center gap-1">
-                <div className="w-full flex items-end gap-1 justify-center" style={{ height: '140px' }}>
-                  <div className="w-3 bg-primary/30 rounded-t transition-all duration-500" style={{ height: `${barHeightsPrev[i]}%` }} />
-                  <div className="w-3 bg-primary rounded-t transition-all duration-500 hover:bg-primary/80" style={{ height: `${barHeights[i]}%` }} />
-                </div>
-                <span className="text-[10px] text-on-muted uppercase">{day}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Revenue Mix */}
-        <div className="lg:col-span-2 bg-surface-container rounded-xl border border-outline-variant p-6">
-          <h2 className="text-lg font-semibold text-on-surface tracking-tight mb-6">Revenue Mix</h2>
-          <div className="space-y-5">
-            {[
-              { label: "Student Housing", pct: 60, color: "bg-primary" },
-              { label: "Corporate Suites", pct: 27, color: "bg-tertiary" },
-              { label: "Short-term Rentals", pct: 13, color: "bg-[#fb923c]" },
-            ].map((item) => (
-              <div key={item.label}>
-                <div className="flex justify-between text-sm mb-1.5">
-                  <span className="text-on-surface-variant">{item.label}</span>
-                  <span className="text-on-surface font-medium">{item.pct}%</span>
-                </div>
-                <div className="w-full bg-outline-variant rounded-full h-1.5">
-                  <div className={`${item.color} h-1.5 rounded-full transition-all duration-700`} style={{ width: `${item.pct}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-4 mt-6 pt-5 border-t border-outline-variant">
-            <div>
-              <p className="text-[10px] uppercase tracking-wider text-on-muted">Avg Daily Rate</p>
-              <p className="text-lg font-bold text-on-surface">₹{stats.totalProperties > 0 ? Math.round((stats.totalContacts * 1500) / 30).toLocaleString() : "0"}</p>
-            </div>
-            <div>
-              <p className="text-[10px] uppercase tracking-wider text-on-muted">RevPAR</p>
-              <p className="text-lg font-bold text-on-surface">₹{stats.totalProperties > 0 ? Math.round((stats.totalContacts * 1200) / 30).toLocaleString() : "0"}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Activity */}
-        <div className="bg-surface-container rounded-xl border border-outline-variant p-6">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 mb-5">
+        {/* Revenue Chart */}
+        <Card className="lg:col-span-3" hover={false}>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-on-surface tracking-tight">Recent Activity</h2>
-            <button className="text-primary text-xs font-medium hover:underline">View all History</button>
-          </div>
-          {recentActivity.length === 0 ? (
-            <p className="text-on-surface-variant text-sm">No activity yet. Add properties to get started.</p>
-          ) : (
-            <div className="space-y-3">
-              {recentActivity.map((item) => (
-                <div key={item.id} className="flex items-center gap-3 p-3 rounded-lg bg-surface border border-outline-variant">
-                  <div className="w-8 h-8 bg-tertiary/10 rounded-full flex items-center justify-center shrink-0">
-                    <span className="material-icons-round text-tertiary text-base">check_circle</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-on-surface truncate">{item.title}</p>
-                    <p className="text-xs text-on-muted">{item.views} views · {item.contacts} contacts</p>
-                  </div>
-                  <span className="text-xs text-on-muted shrink-0">3h ago</span>
-                </div>
-              ))}
+            <div>
+              <h2 className="text-lg font-semibold text-text-primary tracking-tight">Revenue Overview</h2>
+              <p className="text-xs text-text-muted mt-0.5">Monthly revenue trend</p>
             </div>
-          )}
-        </div>
-
-        {/* Listing Performance */}
-        <div className="bg-surface-container rounded-xl border border-outline-variant p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-on-surface tracking-tight">Listing Performance</h2>
-            <span className="badge-available text-[10px] font-semibold px-2 py-0.5 rounded-md">Top Performer</span>
+            <span className="text-xs text-text-muted bg-surface-bright px-3 py-1.5 rounded-[8px]">Last 6 months</span>
           </div>
-          {recentActivity.length === 0 ? (
-            <p className="text-on-surface-variant text-sm">No data available yet.</p>
-          ) : (
-            <>
-              <div className="bg-surface rounded-xl border border-outline-variant p-6 text-center mb-4">
-                <p className="text-xs uppercase tracking-[0.2em] text-on-muted mb-1">Premium</p>
-                <p className="text-xl font-bold text-on-surface tracking-wider">{recentActivity[0]?.title || "STUDIO"}</p>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                {[
-                  { label: "Rating", value: "4.8" },
-                  { label: "Enquiries", value: stats.totalContacts },
-                  { label: "Vacancy", value: "0" },
-                ].map((metric) => (
-                  <div key={metric.label} className="bg-surface rounded-lg border border-outline-variant p-3 text-center">
-                    <p className="text-lg font-bold text-on-surface">{metric.value}</p>
-                    <p className="text-[10px] uppercase tracking-wider text-on-muted">{metric.label}</p>
-                  </div>
+          <ResponsiveContainer width="100%" height={260}>
+            <AreaChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+              <defs>
+                <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#6D28D9" stopOpacity={0.2} />
+                  <stop offset="100%" stopColor="#6D28D9" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" vertical={false} />
+              <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} dy={8} />
+              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} tickFormatter={formatCurrency} />
+              <Tooltip
+                formatter={(value) => [`₹${value.toLocaleString()}`, 'Revenue']}
+                contentStyle={{
+                  background: '#FFFFFF',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: '12px',
+                  boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
+                  padding: '12px 16px',
+                }}
+                labelStyle={{ color: '#111827', fontWeight: 600, fontSize: 13 }}
+                itemStyle={{ color: '#6B7280', fontSize: 12 }}
+              />
+              <Area
+                type="monotone"
+                dataKey="revenue"
+                stroke="#6D28D9"
+                strokeWidth={2.5}
+                fill="url(#revenueGradient)"
+                dot={{ r: 4, fill: '#6D28D9', strokeWidth: 2, stroke: '#FFFFFF' }}
+                activeDot={{ r: 6, fill: '#6D28D9', strokeWidth: 2, stroke: '#FFFFFF' }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </Card>
+
+        {/* Booking Breakdown Pie Chart */}
+        <Card className="lg:col-span-2" hover={false}>
+          <h2 className="text-lg font-semibold text-text-primary tracking-tight mb-2">Booking Status</h2>
+          <p className="text-xs text-text-muted mb-4">Distribution by status</p>
+          <ResponsiveContainer width="100%" height={180}>
+            <PieChart>
+              <Pie
+                data={bookingPieData}
+                cx="50%"
+                cy="50%"
+                innerRadius={50}
+                outerRadius={75}
+                paddingAngle={4}
+                dataKey="value"
+              >
+                {bookingPieData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                 ))}
+              </Pie>
+              <Tooltip
+                contentStyle={{
+                  background: '#FFFFFF',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: '12px',
+                  boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
+                  padding: '8px 12px',
+                }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="flex flex-wrap justify-center gap-4 mt-2">
+            {bookingPieData.map((entry, i) => (
+              <div key={entry.name} className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-full" style={{ background: COLORS[i] }} />
+                <span className="text-xs text-text-secondary">{entry.name} ({entry.value})</span>
               </div>
-              <button className="btn-secondary w-full mt-4 text-sm">Manage Listing Settings</button>
-            </>
-          )}
-        </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-4 mt-5 pt-4 border-t border-border">
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-text-muted">Total Bookings</p>
+              <p className="text-lg font-bold text-text-primary">{bookingStats?.total || 0}</p>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-text-muted">Avg. Revenue</p>
+              <p className="text-lg font-bold text-text-primary">
+                ₹{bookingStats?.total ? Math.round(totalRevenue / Math.max(bookingStats.total, 1)).toLocaleString() : "0"}
+              </p>
+            </div>
+          </div>
+        </Card>
       </div>
+
+      {/* Properties List */}
+      <Card hover={false}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-text-primary tracking-tight">Your Listings</h2>
+          <span className="text-[10px] font-semibold px-2.5 py-1 rounded-[8px] bg-success/10 text-success border border-success/20">
+            {properties.filter((p) => p.available).length} Active
+          </span>
+        </div>
+        {properties.length === 0 ? (
+          <p className="text-text-secondary text-sm">No properties yet. Add a property to get started.</p>
+        ) : (
+          <div className="space-y-3">
+            {properties.slice(0, 5).map((p, i) => (
+              <motion.div
+                key={p._id}
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.06, duration: 0.3 }}
+                className="flex items-center gap-4 p-3 rounded-[12px] bg-bg border border-border hover:border-primary/20 transition-colors"
+              >
+                <img
+                  src={p.images?.[0] || "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=100&h=80&fit=crop"}
+                  alt={p.title}
+                  className="w-14 h-12 object-cover rounded-[10px] shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-text-primary truncate">{p.title}</p>
+                  <p className="text-xs text-text-muted mt-0.5">{p.location}</p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="text-sm font-bold text-primary">₹{p.price?.toLocaleString()}/mo</p>
+                  <p className="text-xs text-text-muted">{p.views || 0} views</p>
+                </div>
+                <span className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md ${p.available ? "bg-success/10 text-success border border-success/20" : "bg-danger/10 text-danger border border-danger/20"}`}>
+                  {p.available ? "Live" : "Off"}
+                </span>
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

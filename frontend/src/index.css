@@ -1,36 +1,95 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #6B21A8;
-  --color-primary-dim: #7C3AED;
-  --color-primary-light: #F3EFFE;
-  --color-background-base: #F9FAFB;
+  /* ═══════════ COLOR SYSTEM ═══════════ */
+  --color-primary: #6D28D9;
+  --color-primary-hover: #5B21B6;
+  --color-primary-light: #EDE9FE;
+  --color-secondary: #0EA5E9;
+  --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
+
+  --color-bg: #F8FAFC;
+  --color-card: #FFFFFF;
+  --color-border: #E5E7EB;
+
+  --color-text-primary: #111827;
+  --color-text-secondary: #6B7280;
+  --color-text-muted: #9CA3AF;
+
+  /* Legacy aliases for smooth migration */
+  --color-background-base: #F8FAFC;
   --color-surface: #FFFFFF;
   --color-surface-container: #FFFFFF;
   --color-surface-bright: #F3F4F6;
   --color-surface-lowest: #F9FAFB;
   --color-outline: #D1D5DB;
   --color-outline-variant: #E5E7EB;
-  --color-tertiary: #059669;
-  --color-error: #DC2626;
+  --color-tertiary: #10B981;
+  --color-error: #EF4444;
   --color-on-primary: #FFFFFF;
-  --color-on-surface: #1A1A2E;
+  --color-on-surface: #111827;
   --color-on-surface-variant: #6B7280;
   --color-on-muted: #9CA3AF;
-  --font-sans: "Inter", sans-serif;
+  --color-primary-dim: #5B21B6;
+  --color-primary-light-legacy: #F3EFFE;
+
+  /* ═══════════ TYPOGRAPHY ═══════════ */
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  /* ═══════════ SPACING (8-point) ═══════════ */
+  --spacing-1: 8px;
+  --spacing-2: 16px;
+  --spacing-3: 24px;
+  --spacing-4: 32px;
+  --spacing-5: 40px;
+  --spacing-6: 48px;
+  --spacing-8: 64px;
+
+  /* ═══════════ BORDER RADIUS ═══════════ */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+}
+
+/*
+ * Global SVG reset (unlayered = highest specificity in CSS Cascade Layers).
+ * Lucide-react icons ship with width="24" height="24" SVG attributes.
+ * In Tailwind CSS v4 those presentational attributes beat layered utility
+ * classes like w-4, h-4. Setting them here ensures CSS classes win.
+ */
+svg {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
 }
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    /* No global scroll-behavior: smooth — it causes route transitions
+       to animate instead of appearing instantly at top.
+       Smooth scrolling is applied via JS only where intended
+       (back-to-top, anchor links). */
+    scrollbar-gutter: stable;
   }
 
   body {
-    background-color: var(--color-background-base);
-    color: var(--color-on-surface);
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
     font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  /* Offset anchors for sticky navbar (~57px) */
+  [id] {
+    scroll-margin-top: 4.5rem;
   }
 
   /* Accessible focus rings */
@@ -42,7 +101,7 @@
 
   /* Custom scrollbar */
   ::-webkit-scrollbar {
-    width: 6px;
+    width: 8px;
   }
   ::-webkit-scrollbar-track {
     background: #F3F4F6;
@@ -58,11 +117,11 @@
   /* Select option styling */
   option {
     background: #FFFFFF;
-    color: #1A1A2E;
+    color: #111827;
   }
 }
 
-/* ---- ANIMATIONS ---- */
+/* ═══════════ ANIMATIONS ═══════════ */
 
 @keyframes fadeIn {
   from { opacity: 0; }
@@ -85,8 +144,8 @@
 }
 
 @keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(107, 33, 168, 0); }
-  50% { box-shadow: 0 0 20px 4px rgba(107, 33, 168, 0.08); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(109, 40, 217, 0); }
+  50% { box-shadow: 0 0 20px 4px rgba(109, 40, 217, 0.08); }
 }
 
 @keyframes float {
@@ -97,6 +156,11 @@
 @keyframes scaleIn {
   from { opacity: 0; transform: scale(0.95); }
   to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .animate-fade-in {
@@ -134,7 +198,21 @@
 .stagger-children > *:nth-child(5) { animation-delay: 0.25s; }
 .stagger-children > *:nth-child(6) { animation-delay: 0.3s; }
 
-/* Skeleton loader */
+/* Animated counter entrance */
+.anim-count {
+  animation: countUp 0.6s ease-out both;
+}
+.anim-count:nth-child(1) { animation-delay: 0.1s; }
+.anim-count:nth-child(2) { animation-delay: 0.2s; }
+.anim-count:nth-child(3) { animation-delay: 0.3s; }
+.anim-count:nth-child(4) { animation-delay: 0.4s; }
+
+/* Page transition wrapper */
+.page-enter {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* ═══════════ SKELETON LOADER ═══════════ */
 .skeleton {
   background: linear-gradient(90deg, #E5E7EB 25%, #F3F4F6 50%, #E5E7EB 75%);
   background-size: 800px 100%;
@@ -142,12 +220,7 @@
   border-radius: 8px;
 }
 
-/* Page transition wrapper */
-.page-enter {
-  animation: fadeIn 0.3s ease-out;
-}
-
-/* Card hover lift */
+/* ═══════════ CARD HOVER ═══════════ */
 .card-hover {
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -157,77 +230,135 @@
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
 }
 
-/* Status badges */
+/* ═══════════ STATUS BADGES ═══════════ */
 .badge-available {
-  background: rgba(5, 150, 105, 0.1);
-  color: #059669;
-  border: 1px solid rgba(5, 150, 105, 0.2);
+  background: rgba(16, 185, 129, 0.1);
+  color: #10B981;
+  border: 1px solid rgba(16, 185, 129, 0.2);
 }
 .badge-occupied {
-  background: rgba(107, 33, 168, 0.1);
-  color: #6B21A8;
-  border: 1px solid rgba(107, 33, 168, 0.2);
+  background: rgba(109, 40, 217, 0.1);
+  color: #6D28D9;
+  border: 1px solid rgba(109, 40, 217, 0.2);
 }
 .badge-maintenance {
-  background: rgba(234, 88, 12, 0.1);
-  color: #EA580C;
-  border: 1px solid rgba(234, 88, 12, 0.2);
+  background: rgba(239, 68, 68, 0.1);
+  color: #EF4444;
+  border: 1px solid rgba(239, 68, 68, 0.2);
 }
 .badge-pending {
-  background: rgba(202, 138, 4, 0.1);
-  color: #CA8A04;
-  border: 1px solid rgba(202, 138, 4, 0.2);
+  background: rgba(245, 158, 11, 0.1);
+  color: #F59E0B;
+  border: 1px solid rgba(245, 158, 11, 0.2);
 }
 
-/* Input base style */
+/* ═══════════ INPUTS ═══════════ */
 .input-base {
   background: #FFFFFF;
   border: 1.5px solid #E5E7EB;
-  color: #1A1A2E;
-  padding: 0.75rem;
-  border-radius: 0.5rem;
+  color: #111827;
+  padding: 0.625rem 0.75rem;
+  border-radius: 10px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 .input-base:focus {
   outline: none;
-  border-color: #6B21A8;
-  box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.1);
+  border-color: #6D28D9;
+  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.1);
 }
 .input-base::placeholder {
   color: #9CA3AF;
 }
 
-/* Legacy alias so nothing breaks before we rename everywhere */
+/* ═══════════ INPUT-ICON SYSTEM ═══════════ */
+/* Consistent icon-input alignment pattern used across all forms.
+   Icon container must be position:relative.
+   Icons use absolute positioning, inputs get extra padding. */
+
+/* Left-side icon inside input */
+.input-icon-left {
+  position: absolute;
+  left: 0.875rem;        /* 14px */
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1rem;            /* 16px */
+  height: 1rem;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+/* Right-side icon / button inside input */
+.input-icon-right {
+  position: absolute;
+  right: 0.875rem;       /* 14px */
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+/* Padding overrides when icons are present */
+.input-has-icon-left {
+  padding-left: 2.75rem !important;  /* 44px — icon(14+16=30) + 14px gap */
+}
+.input-has-icon-right {
+  padding-right: 2.75rem !important;
+}
+
+/* Legacy alias */
 .input-obsidian {
   background: #FFFFFF;
   border: 1.5px solid #E5E7EB;
-  color: #1A1A2E;
-  padding: 0.75rem;
-  border-radius: 0.5rem;
+  color: #111827;
+  padding: 0.625rem 0.75rem;
+  border-radius: 10px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 .input-obsidian:focus {
   outline: none;
-  border-color: #6B21A8;
-  box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.1);
+  border-color: #6D28D9;
+  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.1);
 }
 .input-obsidian::placeholder {
   color: #9CA3AF;
 }
 
-/* Button styles */
+.lp-input {
+  background: #fff;
+  border: 1.5px solid #E5E7EB;
+  border-radius: 10px;
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  color: #111827;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  width: 100%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.lp-input:focus {
+  border-color: #6D28D9;
+  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.1);
+}
+.lp-input::placeholder {
+  color: #9CA3AF;
+}
+
+/* ═══════════ BUTTONS ═══════════ */
 .btn-primary {
-  background: #6B21A8;
+  background: #6D28D9;
   color: #FFFFFF;
   font-weight: 600;
   padding: 0.625rem 1.25rem;
-  border-radius: 0.5rem;
+  border-radius: 12px;
   transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
 .btn-primary:hover {
-  background: #7C3AED;
+  background: #5B21B6;
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(107, 33, 168, 0.2);
+  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.25);
 }
 .btn-primary:active {
   transform: translateY(0);
@@ -238,27 +369,27 @@
   color: #6B7280;
   border: 1.5px solid #E5E7EB;
   padding: 0.625rem 1.25rem;
-  border-radius: 0.5rem;
-  transition: border-color 0.2s ease, color 0.2s ease;
+  border-radius: 12px;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
 }
 .btn-secondary:hover {
-  border-color: #6B21A8;
-  color: #6B21A8;
+  border-color: #6D28D9;
+  color: #6D28D9;
+  background: rgba(109, 40, 217, 0.04);
 }
 
-/* Glass effect for navbar — light version */
+/* ═══════════ GLASSMORPHISM NAV ═══════════ */
 .glass-nav {
   background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
-/* ═══════════ UNIFIED BADGE & CARD HELPERS ═══════════ */
-
+/* ═══════════ LP COMPONENTS ═══════════ */
 .lp-badge {
   display: inline-block;
-  background: rgba(107, 33, 168, 0.08);
-  color: #6B21A8;
+  background: rgba(109, 40, 217, 0.08);
+  color: #6D28D9;
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -269,33 +400,14 @@
 
 .lp-card {
   background: #fff;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
   border: 1px solid #E5E7EB;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 .lp-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 12px 32px rgba(0,0,0,0.08);
-}
-
-.lp-input {
-  background: #fff;
-  border: 1.5px solid #E5E7EB;
-  border-radius: 8px;
-  padding: 0.75rem 1rem;
-  font-size: 0.875rem;
-  color: #1A1A2E;
-  outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  width: 100%;
-}
-.lp-input:focus {
-  border-color: #6B21A8;
-  box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.1);
-}
-.lp-input::placeholder {
-  color: #9CA3AF;
 }
 
 /* Step circle */
@@ -303,18 +415,18 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: #6B21A8;
+  background: #6D28D9;
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.25rem;
   font-weight: 800;
-  margin: 0 auto 1rem;
-  box-shadow: 0 4px 20px rgba(107, 33, 168, 0.15);
+  margin: 0 auto 0.625rem;
+  box-shadow: 0 4px 20px rgba(109, 40, 217, 0.2);
 }
 
-/* feature icon circle */
+/* Feature icon circle */
 .feature-icon {
   width: 40px;
   height: 40px;
@@ -334,26 +446,13 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 0.2rem 0.5rem;
-  border-radius: 4px;
+  border-radius: 6px;
   background: #F3F4F6;
   color: #6B7280;
   border: 1px solid #E5E7EB;
 }
 
-/* Animated counter entrance */
-@keyframes countUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.anim-count {
-  animation: countUp 0.6s ease-out both;
-}
-.anim-count:nth-child(1) { animation-delay: 0.1s; }
-.anim-count:nth-child(2) { animation-delay: 0.2s; }
-.anim-count:nth-child(3) { animation-delay: 0.3s; }
-.anim-count:nth-child(4) { animation-delay: 0.4s; }
-
-/* Footer specific styles */
+/* Footer */
 .lp-footer {
   font-family: "Inter", sans-serif;
 }
@@ -362,4 +461,42 @@
 }
 .lp-footer a:hover {
   color: #7C3AED;
+}
+
+/* ═══════════ RECHARTS OVERRIDES ═══════════ */
+.recharts-default-tooltip {
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+  padding: 12px 16px !important;
+}
+
+.recharts-tooltip-label {
+  color: #111827 !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+}
+
+.recharts-tooltip-item {
+  color: #6B7280 !important;
+  font-size: 12px !important;
+}
+
+.recharts-cartesian-grid-horizontal line,
+.recharts-cartesian-grid-vertical line {
+  stroke: #F3F4F6;
+}
+
+/* ═══════════ REDUCED MOTION ═══════════ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

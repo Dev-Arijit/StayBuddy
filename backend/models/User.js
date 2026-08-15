@@ -25,13 +25,21 @@ const userSchema = new mongoose.Schema(
     phone: {
       type: String,
     },
+    college: {
+      type: String,
+    },
+    bio: {
+      type: String,
+    },
+    avatar: {
+      type: String,
+    },
     wishlist: [
       {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Property",
       },
     ],
-
     recentlyViewed: [
       {
         type: mongoose.Schema.Types.ObjectId,

@@ -1,176 +1,179 @@
-import { useState, useContext } from "react";
-import { AuthContext } from "../../context/AuthContext";
+import { useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
+import API from "../../services/api";
+import { motion } from "framer-motion";
+import { User, Mail, Phone, GraduationCap, FileText, Save, Loader2 } from "lucide-react";
 
 export default function ProfilePage() {
-  const { user } = useContext(AuthContext);
-
-  const [profile, setProfile] = useState({
+  const { user, updateUser } = useAuth();
+  const toast = useToast();
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
     name: user?.name || "",
     email: user?.email || "",
     phone: user?.phone || "",
+    college: user?.college || "",
+    bio: user?.bio || "",
   });
-  const [saved, setSaved] = useState(false);
-  const [saving, setSaving] = useState(false);
 
-  const handleChange = (e) => {
-    setProfile({ ...profile, [e.target.name]: e.target.value });
-    setSaved(false);
-  };
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleSave = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const token = localStorage.getItem("token");
     setSaving(true);
     try {
-      const res = await fetch("http://localhost:5000/api/users/profile", {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(profile),
-      });
-      const result = await res.json();
-      if (result.success) setSaved(true);
-      else alert(result.message || "Failed to update profile");
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setSaving(false);
+      const res = await API.put("/users/profile", form);
+      if (res.data.success) {
+        updateUser(res.data.data);
+        toast.success("Profile updated successfully!");
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to update profile");
     }
+    setSaving(false);
   };
 
-  const memberSince = user?.createdAt
-    ? new Date(user.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })
-    : "N/A";
+  const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
+  const fadeUp = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } };
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-on-surface tracking-tight mb-1">My Profile</h1>
-      <p className="text-sm text-on-surface-variant mb-8">
-        Manage your account information and preferences.
-      </p>
+    <motion.div variants={stagger} initial="hidden" animate="show">
+      <motion.h1 variants={fadeUp} className="text-2xl font-bold text-text-primary tracking-tight mb-1">Profile</motion.h1>
+      <motion.p variants={fadeUp} className="text-sm text-text-secondary mb-5">Manage your personal information.</motion.p>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Profile Form */}
-        <div className="bg-surface-container rounded-xl border border-outline-variant p-6">
-          <h2 className="text-lg font-semibold text-on-surface mb-5 tracking-tight flex items-center gap-2">
-            <span className="material-icons-round text-primary">person</span>
-            Profile Information
-          </h2>
-          <form onSubmit={handleSave} className="space-y-4">
-            <div>
-              <label className="text-[10px] uppercase tracking-wider text-on-muted block mb-1.5">
-                Full Name
-              </label>
-              <input
-                name="name"
-                value={profile.name}
-                onChange={handleChange}
-                className="input-base w-full text-sm"
-              />
+      <div className="grid md:grid-cols-3 gap-5">
+        {/* Avatar card */}
+        <motion.div variants={fadeUp} className="md:col-span-1">
+          <div className="bg-card rounded-[16px] border border-border p-6 text-center">
+            {/* Gradient avatar bg */}
+            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 border-2 border-primary/20 flex items-center justify-center text-primary text-3xl font-bold mx-auto mb-4">
+              {user?.name?.charAt(0)?.toUpperCase() || "?"}
             </div>
-            <div>
-              <label className="text-[10px] uppercase tracking-wider text-on-muted block mb-1.5">
-                Email
-              </label>
-              <input
-                name="email"
-                type="email"
-                value={profile.email}
-                onChange={handleChange}
-                className="input-base w-full text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-[10px] uppercase tracking-wider text-on-muted block mb-1.5">
-                Phone
-              </label>
-              <input
-                name="phone"
-                value={profile.phone}
-                onChange={handleChange}
-                className="input-base w-full text-sm"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={saving}
-              className="btn-primary text-sm disabled:opacity-50"
-            >
-              {saving ? "Saving..." : "Save Changes"}
-            </button>
-            {saved && (
-              <p className="text-tertiary text-sm flex items-center gap-1">
-                <span className="material-icons-round text-base">check_circle</span>
-                Profile updated successfully
+            <h3 className="font-semibold text-text-primary">{user?.name}</h3>
+            <p className="text-xs text-text-muted capitalize mt-0.5">{user?.role}</p>
+            {user?.college && (
+              <p className="text-xs text-text-secondary mt-2 flex items-center justify-center gap-1">
+                <GraduationCap className="w-3.5 h-3.5" />
+                {user.college}
               </p>
             )}
+            <div className="mt-4 pt-4 border-t border-border space-y-2 text-left">
+              {[
+                { icon: Mail, value: user?.email },
+                { icon: Phone, value: user?.phone || "Not set" },
+              ].map((item, idx) => {
+                const Icon = item.icon;
+                return (
+                  <div key={idx} className="flex items-center gap-2 text-xs text-text-secondary">
+                    <Icon className="w-3.5 h-3.5 text-text-muted" />
+                    {item.value}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Edit Form */}
+        <motion.div variants={fadeUp} className="md:col-span-2">
+          <form onSubmit={handleSubmit} className="bg-card rounded-[16px] border border-border p-6 space-y-5">
+            <h2 className="text-base font-semibold text-text-primary mb-2">Edit Information</h2>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Full Name</label>
+                <div className="relative">
+                  <User className="input-icon-left text-text-muted" />
+                  <input
+                    name="name"
+                    value={form.name}
+                    onChange={handleChange}
+                    className="input-base w-full text-sm input-has-icon-left"
+                    required
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Phone</label>
+                <div className="relative">
+                  <Phone className="input-icon-left text-text-muted" />
+                  <input
+                    name="phone"
+                    value={form.phone}
+                    onChange={handleChange}
+                    placeholder="+91 9876543210"
+                    className="input-base w-full text-sm input-has-icon-left"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Email Address</label>
+              <div className="relative">
+                <Mail className="input-icon-left text-text-muted" />
+                <input
+                  name="email"
+                  type="email"
+                  value={form.email}
+                  onChange={handleChange}
+                  className="input-base w-full text-sm input-has-icon-left"
+                  required
+                />
+              </div>
+            </div>
+
+            {user?.role === "student" && (
+              <div>
+                <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">College / University</label>
+                <div className="relative">
+                  <GraduationCap className="input-icon-left text-text-muted" />
+                  <input
+                    name="college"
+                    value={form.college}
+                    onChange={handleChange}
+                    placeholder="IIT Bombay"
+                    className="input-base w-full text-sm input-has-icon-left"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Bio</label>
+              <textarea
+                name="bio"
+                value={form.bio}
+                onChange={handleChange}
+                rows={3}
+                placeholder="Tell us a little about yourself..."
+                className="input-base w-full text-sm resize-none"
+              />
+            </div>
+
+            <motion.button
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
+              type="submit"
+              disabled={saving}
+              className="btn-primary text-sm py-2.5 px-6 flex items-center gap-2 disabled:opacity-50"
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4" />
+                  Save Changes
+                </>
+              )}
+            </motion.button>
           </form>
-        </div>
-
-        {/* Account Info & Notifications */}
-        <div className="space-y-6">
-          <div className="bg-surface-container rounded-xl border border-outline-variant p-6">
-            <h2 className="text-lg font-semibold text-on-surface mb-4 tracking-tight flex items-center gap-2">
-              <span className="material-icons-round text-primary">admin_panel_settings</span>
-              Account
-            </h2>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 rounded-lg bg-surface border border-outline-variant">
-                <span className="text-sm text-on-surface-variant">Role</span>
-                <span className="badge-occupied text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md">
-                  {user?.role || "N/A"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between p-3 rounded-lg bg-surface border border-outline-variant">
-                <span className="text-sm text-on-surface-variant">Account Status</span>
-                <span className="badge-available text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md">
-                  Active
-                </span>
-              </div>
-              <div className="flex items-center justify-between p-3 rounded-lg bg-surface border border-outline-variant">
-                <span className="text-sm text-on-surface-variant">Member Since</span>
-                <span className="text-sm text-on-surface font-medium">{memberSince}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-surface-container rounded-xl border border-outline-variant p-6">
-            <h2 className="text-lg font-semibold text-on-surface mb-5 tracking-tight flex items-center gap-2">
-              <span className="material-icons-round text-primary">notifications</span>
-              Notification Preferences
-            </h2>
-            <div className="space-y-4">
-              <NotifToggle label="Email notifications for bookings" defaultOn={true} />
-              <NotifToggle label="SMS alerts for contact requests" defaultOn={true} />
-              <NotifToggle label="Weekly activity summary" defaultOn={false} />
-              <NotifToggle label="Marketing and promotional emails" defaultOn={false} />
-            </div>
-          </div>
-        </div>
+        </motion.div>
       </div>
-    </div>
-  );
-}
-
-function NotifToggle({ label, defaultOn }) {
-  const [on, setOn] = useState(defaultOn);
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-sm text-on-surface-variant">{label}</span>
-      <button
-        onClick={() => setOn(!on)}
-        className={`w-11 h-6 rounded-full transition-colors relative ${
-          on ? "bg-primary" : "bg-outline-variant"
-        }`}
-      >
-        <span
-          className={`block w-4 h-4 bg-white rounded-full absolute top-1 transition-transform shadow-sm ${
-            on ? "translate-x-6" : "translate-x-1"
-          }`}
-        />
-      </button>
-    </div>
+    </motion.div>
   );
 }

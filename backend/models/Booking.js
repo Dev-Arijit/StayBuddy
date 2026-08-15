@@ -37,6 +37,14 @@ const bookingSchema = new mongoose.Schema(
     message: {
       type: String,
     },
+    notes: {
+      type: String, // owner's internal notes
+    },
+    paymentStatus: {
+      type: String,
+      enum: ["unpaid", "paid"],
+      default: "unpaid",
+    },
   },
   { timestamps: true }
 );

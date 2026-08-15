@@ -1,157 +1,153 @@
 import { useState, useEffect } from "react";
+import API from "../../services/api";
+import { useToast } from "../../context/ToastContext";
+import StatCard from "../ui/StatCard";
+import Card from "../ui/Card";
+import Badge from "../ui/Badge";
+import EmptyState from "../ui/EmptyState";
+import { StatCardSkeleton } from "../ui/Skeleton";
+import { CalendarDays, CheckCircle, Wallet, CalendarOff, Filter, Download } from "lucide-react";
+import { motion } from "framer-motion";
 
 export default function Bookings() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
-  const token = localStorage.getItem("token");
+  const [filter, setFilter] = useState("all");
+  const toast = useToast();
 
   useEffect(() => {
-    const fetchBookings = async () => {
-      try {
-        const res = await fetch("http://localhost:5000/api/bookings/owner", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const result = await res.json();
-        if (result.success) setBookings(result.data);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchBookings();
-  }, [token]);
+    API.get("/bookings/owner")
+      .then((res) => { if (res.data.success) setBookings(res.data.data); })
+      .catch((err) => console.error(err))
+      .finally(() => setLoading(false));
+  }, []);
 
   const updateStatus = async (id, status) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/bookings/${id}/status`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ status }),
-      });
-      const result = await res.json();
-      if (result.success) {
-        setBookings((prev) =>
-          prev.map((b) => (b._id === id ? result.data : b))
-        );
+      const res = await API.put(`/bookings/${id}/status`, { status });
+      if (res.data.success) {
+        setBookings((prev) => prev.map((b) => (b._id === id ? res.data.data : b)));
+        toast.success(`Booking ${status}!`);
       }
     } catch (err) {
-      console.error(err);
+      toast.error(err.response?.data?.message || "Failed to update status");
     }
   };
 
-  const statusConfig = {
-    confirmed: { class: "badge-available", icon: "check_circle" },
-    pending: { class: "badge-pending", icon: "schedule" },
-    completed: { class: "badge-occupied", icon: "task_alt" },
-    cancelled: { class: "badge-maintenance", icon: "cancel" },
+  const statusMap = {
+    confirmed: { variant: "success", label: "Confirmed" },
+    pending: { variant: "warning", label: "Pending" },
+    completed: { variant: "info", label: "Completed" },
+    cancelled: { variant: "danger", label: "Cancelled" },
   };
 
   const totalRevenue = bookings
     .filter((b) => b.status === "confirmed" || b.status === "completed")
     .reduce((s, b) => s + (b.amount || 0), 0);
 
+  const filtered = filter === "all" ? bookings : bookings.filter(b => b.status === filter);
+
   return (
     <div>
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between mb-5">
         <div>
-          <h1 className="text-2xl font-bold text-on-surface tracking-tight">Bookings</h1>
-          <p className="text-sm text-on-surface-variant mt-1">Manage booking requests and track tenant schedules.</p>
+          <h1 className="text-2xl font-bold text-text-primary tracking-tight">Bookings</h1>
+          <p className="text-sm text-text-secondary mt-1">Manage booking requests and track tenant schedules.</p>
         </div>
         <div className="flex gap-3 mt-4 md:mt-0">
           <button className="btn-secondary text-xs flex items-center gap-1.5">
-            <span className="material-icons-round text-sm">filter_list</span>
+            <Filter className="w-3.5 h-3.5" />
             Filter
           </button>
           <button className="btn-primary text-xs flex items-center gap-1.5">
-            <span className="material-icons-round text-sm">download</span>
+            <Download className="w-3.5 h-3.5" />
             Export
           </button>
         </div>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        {[
-          { label: "Total Bookings", value: bookings.length, icon: "event_note", color: "text-primary", bg: "bg-primary/10" },
-          { label: "Active", value: bookings.filter((b) => b.status === "confirmed").length, icon: "check_circle", color: "text-tertiary", bg: "bg-tertiary/10" },
-          { label: "Revenue", value: `₹${totalRevenue.toLocaleString()}`, icon: "payments", color: "text-primary", bg: "bg-primary/10" },
-        ].map((s) => (
-          <div key={s.label} className="bg-surface-container rounded-xl border border-outline-variant p-5 flex items-center gap-4">
-            <div className={`w-10 h-10 ${s.bg} rounded-lg flex items-center justify-center`}>
-              <span className={`material-icons-round ${s.color}`}>{s.icon}</span>
-            </div>
-            <div>
-              <p className="text-xs text-on-muted uppercase tracking-wider">{s.label}</p>
-              <p className="text-xl font-bold text-on-surface">{s.value}</p>
-            </div>
-          </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+        <StatCard label="Total Bookings" value={bookings.length} icon={CalendarDays} iconColor="text-primary" iconBg="bg-primary/10" index={0} />
+        <StatCard label="Active" value={bookings.filter((b) => b.status === "confirmed").length} icon={CheckCircle} iconColor="text-success" iconBg="bg-success/10" index={1} />
+        <StatCard label="Revenue" value={`₹${totalRevenue.toLocaleString()}`} icon={Wallet} iconColor="text-primary" iconBg="bg-primary/10" index={2} />
+      </div>
+
+      {/* Filter Tabs */}
+      <div className="flex gap-2 mb-3 overflow-x-auto pb-1">
+        {["all", "pending", "confirmed", "completed", "cancelled"].map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`text-xs px-4 py-2 rounded-[10px] font-medium capitalize transition-all whitespace-nowrap ${
+              filter === f
+                ? "bg-primary text-white shadow-sm"
+                : "bg-card text-text-secondary border border-border hover:border-primary/30 hover:text-primary"
+            }`}
+          >
+            {f === "all" ? "All" : f} {f !== "all" && `(${bookings.filter(b => b.status === f).length})`}
+          </button>
         ))}
       </div>
 
       {/* Table */}
-      <div className="bg-surface-container rounded-xl border border-outline-variant overflow-hidden">
+      <Card hover={false} padding="p-0">
         {loading ? (
           <div className="p-8 space-y-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-14 skeleton rounded-lg" />
+              <div key={i} className="h-14 skeleton rounded-[12px]" />
             ))}
           </div>
-        ) : bookings.length === 0 ? (
-          <div className="p-12 text-center">
-            <span className="material-icons-round text-4xl text-on-muted mb-3 block">event_busy</span>
-            <h3 className="text-lg font-medium text-on-surface mb-1">No bookings yet</h3>
-            <p className="text-on-surface-variant text-sm">When students book your properties, they&apos;ll appear here.</p>
-          </div>
+        ) : filtered.length === 0 ? (
+          <EmptyState icon={CalendarOff} title="No bookings found" description="When students book your properties, they'll appear here." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-outline-variant">
+                <tr className="border-b border-border bg-surface-bright/50">
                   {["Property", "Tenant", "Check-in", "Check-out", "Amount", "Status", "Actions"].map((h) => (
-                    <th key={h} className="text-left p-4 text-[10px] uppercase tracking-wider text-on-muted font-medium">{h}</th>
+                    <th key={h} className="text-left px-4 py-3 text-[10px] uppercase tracking-wider text-text-muted font-semibold">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {bookings.map((booking) => {
-                  const sc = statusConfig[booking.status] || statusConfig.pending;
+                {filtered.map((booking, i) => {
+                  const sc = statusMap[booking.status] || statusMap.pending;
                   return (
-                    <tr key={booking._id} className="border-b border-outline-variant last:border-b-0 hover:bg-surface transition-colors">
-                      <td className="p-4 text-on-surface text-sm font-medium">{booking.property?.title || "—"}</td>
-                      <td className="p-4">
-                        <p className="text-on-surface text-sm">{booking.tenant?.name || "—"}</p>
-                        <p className="text-on-muted text-xs">{booking.tenant?.email || ""}</p>
+                    <motion.tr
+                      key={booking._id}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: i * 0.04 }}
+                      className="border-b border-border last:border-b-0 hover:bg-surface-bright/30 transition-colors"
+                    >
+                      <td className="px-4 py-3 text-text-primary text-sm font-medium">{booking.property?.title || "—"}</td>
+                      <td className="px-4 py-3">
+                        <p className="text-text-primary text-sm">{booking.tenant?.name || "—"}</p>
+                        <p className="text-text-muted text-xs">{booking.tenant?.email || ""}</p>
                       </td>
-                      <td className="p-4 text-on-surface-variant text-sm">
+                      <td className="px-4 py-3 text-text-secondary text-sm">
                         {booking.checkIn ? new Date(booking.checkIn).toLocaleDateString() : "—"}
                       </td>
-                      <td className="p-4 text-on-surface-variant text-sm">
+                      <td className="px-4 py-3 text-text-secondary text-sm">
                         {booking.checkOut ? new Date(booking.checkOut).toLocaleDateString() : "—"}
                       </td>
-                      <td className="p-4 text-primary text-sm font-medium">₹{(booking.amount || 0).toLocaleString()}/mo</td>
-                      <td className="p-4">
-                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider ${sc.class}`}>
-                          <span className="material-icons-round text-xs">{sc.icon}</span>
-                          {booking.status}
-                        </span>
+                      <td className="px-4 py-3 text-primary text-sm font-semibold">₹{(booking.amount || 0).toLocaleString()}/mo</td>
+                      <td className="px-4 py-3">
+                        <Badge variant={sc.variant} dot>{sc.label}</Badge>
                       </td>
-                      <td className="p-4">
+                      <td className="px-4 py-3">
                         {booking.status === "pending" && (
                           <div className="flex gap-2">
                             <button
                               onClick={() => updateStatus(booking._id, "confirmed")}
-                              className="text-tertiary text-xs font-medium hover:underline"
+                              className="text-success text-xs font-semibold hover:underline"
                             >
                               Confirm
                             </button>
                             <button
                               onClick={() => updateStatus(booking._id, "cancelled")}
-                              className="text-error text-xs font-medium hover:underline"
+                              className="text-danger text-xs font-semibold hover:underline"
                             >
                               Reject
                             </button>
@@ -160,20 +156,20 @@ export default function Bookings() {
                         {booking.status === "confirmed" && (
                           <button
                             onClick={() => updateStatus(booking._id, "completed")}
-                            className="text-primary text-xs font-medium hover:underline"
+                            className="text-primary text-xs font-semibold hover:underline"
                           >
                             Complete
                           </button>
                         )}
                       </td>
-                    </tr>
+                    </motion.tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }
