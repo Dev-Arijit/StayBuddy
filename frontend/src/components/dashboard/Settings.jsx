@@ -71,23 +71,23 @@ export default function Settings() {
 
   return (
     <motion.div variants={stagger} initial="hidden" animate="show">
-      <motion.h1 variants={fadeUp} className="text-2xl font-bold text-text-primary tracking-tight mb-1">Settings</motion.h1>
-      <motion.p variants={fadeUp} className="text-sm text-text-secondary mb-5">Manage your account security and preferences.</motion.p>
+      <motion.h1 variants={fadeUp} className="text-2xl font-bold text-ink tracking-tight mb-1 font-display">Settings</motion.h1>
+      <motion.p variants={fadeUp} className="text-sm text-ink-soft mb-5">Manage your account security and preferences.</motion.p>
 
       <div className="space-y-4 max-w-2xl">
 
         {/* Password Change */}
-        <motion.div variants={fadeUp} className="bg-card rounded-[16px] border border-border p-6">
+        <motion.div variants={fadeUp} className="bg-paper-card rounded-lg border border-line p-6">
           <div className="flex items-center gap-2 mb-5">
-            <div className="w-9 h-9 rounded-[12px] bg-primary/10 flex items-center justify-center">
-              <Lock className="w-4.5 h-4.5 text-primary" />
+            <div className="w-9 h-9 rounded-lg bg-brass/10 flex items-center justify-center">
+              <Lock className="w-4.5 h-4.5 text-brass" />
             </div>
-            <h2 className="text-base font-semibold text-text-primary">Change Password</h2>
+            <h2 className="text-base font-semibold text-ink">Change Password</h2>
           </div>
 
           <form onSubmit={handlePwSubmit} className="space-y-4">
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Current Password</label>
+              <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5 font-medium">Current Password</label>
               <div className="relative">
                 <input
                   type={showCurrentPw ? "text" : "password"}
@@ -100,7 +100,7 @@ export default function Settings() {
                 <button
                   type="button"
                   onClick={() => setShowCurrentPw(!showCurrentPw)}
-                  className="input-icon-right text-text-muted hover:text-text-primary transition-colors"
+                  className="input-icon-right text-ink-muted hover:text-ink transition-colors"
                 >
                   {showCurrentPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -109,7 +109,7 @@ export default function Settings() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">New Password</label>
+                <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5 font-medium">New Password</label>
                 <div className="relative">
                   <input
                     type={showNewPw ? "text" : "password"}
@@ -123,14 +123,14 @@ export default function Settings() {
                   <button
                     type="button"
                     onClick={() => setShowNewPw(!showNewPw)}
-                    className="input-icon-right text-text-muted hover:text-text-primary transition-colors"
+                    className="input-icon-right text-ink-muted hover:text-ink transition-colors"
                   >
                     {showNewPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Confirm New Password</label>
+                <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5 font-medium">Confirm New Password</label>
                 <input
                   type="password"
                   placeholder="Repeat password"
@@ -165,12 +165,12 @@ export default function Settings() {
         </motion.div>
 
         {/* Notification Preferences */}
-        <motion.div variants={fadeUp} className="bg-card rounded-[16px] border border-border p-6">
+        <motion.div variants={fadeUp} className="bg-paper-card rounded-lg border border-line p-6">
           <div className="flex items-center gap-2 mb-5">
-            <div className="w-9 h-9 rounded-[12px] bg-primary/10 flex items-center justify-center">
-              <Bell className="w-4.5 h-4.5 text-primary" />
+            <div className="w-9 h-9 rounded-lg bg-brass/10 flex items-center justify-center">
+              <Bell className="w-4.5 h-4.5 text-brass" />
             </div>
-            <h2 className="text-base font-semibold text-text-primary">Notification Preferences</h2>
+            <h2 className="text-base font-semibold text-ink">Notification Preferences</h2>
           </div>
 
           <div className="space-y-4">
@@ -179,17 +179,17 @@ export default function Settings() {
               return (
                 <div key={item.key} className="flex items-center justify-between gap-4 py-2">
                   <div className="flex items-start gap-3">
-                    <Icon className="w-4 h-4 text-text-muted mt-0.5 shrink-0" />
+                    <Icon className="w-4 h-4 text-ink-muted mt-0.5 shrink-0" />
                     <div>
-                      <p className="text-sm font-medium text-text-primary">{item.label}</p>
-                      <p className="text-xs text-text-secondary mt-0.5">{item.desc}</p>
+                      <p className="text-sm font-medium text-ink">{item.label}</p>
+                      <p className="text-xs text-ink-soft mt-0.5">{item.desc}</p>
                     </div>
                   </div>
                   {/* Toggle switch */}
                   <button
                     onClick={() => toggleNotif(item.key)}
                     className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${
-                      notifSettings[item.key] ? "bg-primary" : "bg-border"
+                      notifSettings[item.key] ? "bg-brass" : "bg-line"
                     }`}
                   >
                     <span
@@ -205,19 +205,19 @@ export default function Settings() {
         </motion.div>
 
         {/* Danger Zone */}
-        <motion.div variants={fadeUp} className="bg-danger/5 rounded-[16px] border border-danger/20 p-6">
+        <motion.div variants={fadeUp} className="bg-stamp/5 rounded-lg border border-stamp/20 p-6">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-9 h-9 rounded-[12px] bg-danger/10 flex items-center justify-center">
-              <AlertTriangle className="w-4.5 h-4.5 text-danger" />
+            <div className="w-9 h-9 rounded-lg bg-stamp/10 flex items-center justify-center">
+              <AlertTriangle className="w-4.5 h-4.5 text-stamp" />
             </div>
-            <h2 className="text-base font-semibold text-danger">Danger Zone</h2>
+            <h2 className="text-base font-semibold text-stamp">Danger Zone</h2>
           </div>
-          <p className="text-sm text-danger/80 mb-4">Once you delete your account, there is no going back.</p>
+          <p className="text-sm text-stamp/80 mb-4">Once you delete your account, there is no going back.</p>
           <motion.button
             whileHover={{ scale: 1.01 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => toast.error("Please contact support@staybuddy.com to delete your account")}
-            className="text-sm text-danger border border-danger/30 px-4 py-2 rounded-[12px] hover:bg-danger/10 transition-colors flex items-center gap-2"
+            className="text-sm text-stamp border border-stamp/30 px-4 py-2 rounded-md hover:bg-stamp/10 transition-colors flex items-center gap-2"
           >
             <Trash2 className="w-4 h-4" />
             Delete Account

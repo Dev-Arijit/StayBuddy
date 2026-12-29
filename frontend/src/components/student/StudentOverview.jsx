@@ -48,8 +48,8 @@ export default function StudentOverview() {
         <div className="grid grid-cols-3 gap-4">
           {[1, 2, 3].map((i) => <StatCardSkeleton key={i} />)}
         </div>
-        <div className="h-48 skeleton rounded-[16px]" />
-        <div className="h-48 skeleton rounded-[16px]" />
+        <div className="h-48 skeleton rounded-lg" />
+        <div className="h-48 skeleton rounded-lg" />
       </div>
     );
   }
@@ -58,10 +58,10 @@ export default function StudentOverview() {
     <motion.div variants={stagger} initial="hidden" animate="show">
       {/* Welcome */}
       <motion.div variants={fadeUp} className="mb-5">
-        <h1 className="text-2xl font-bold text-text-primary tracking-tight">
+        <h1 className="text-2xl font-bold text-ink tracking-tight font-display">
           Welcome back, {user?.name?.split(" ")[0]}! 👋
         </h1>
-        <p className="text-sm text-text-secondary mt-1">
+        <p className="text-sm text-ink-soft mt-1">
           Here&apos;s an overview of your housing journey.
         </p>
       </motion.div>
@@ -74,22 +74,22 @@ export default function StudentOverview() {
       </motion.div>
 
       {/* Recently Viewed */}
-      <motion.div variants={fadeUp} className="bg-card rounded-[16px] border border-border p-6 mb-4">
+      <motion.div variants={fadeUp} className="bg-paper-card rounded-lg border border-line p-6 mb-4">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-text-primary tracking-tight flex items-center gap-2">
-            <History className="w-4.5 h-4.5 text-text-secondary" />
+          <h2 className="text-base font-semibold text-ink tracking-tight flex items-center gap-2">
+            <History className="w-4.5 h-4.5 text-ink-soft" />
             Recently Viewed
           </h2>
-          <Link to="/listings" className="text-xs text-primary hover:underline font-medium flex items-center gap-1">
+          <Link to="/listings" className="text-xs text-stamp hover:underline font-medium flex items-center gap-1">
             Browse more <ArrowRight className="w-3 h-3" />
           </Link>
         </div>
 
         {data.recentlyViewed.length === 0 ? (
           <div className="text-center py-8">
-            <Search className="w-8 h-8 text-text-muted mb-2 mx-auto" />
-            <p className="text-sm text-text-secondary">No recently viewed rooms.</p>
-            <Link to="/listings" className="text-primary text-sm hover:underline mt-1 inline-block">Explore listings</Link>
+            <Search className="w-8 h-8 text-ink-muted mb-2 mx-auto" />
+            <p className="text-sm text-ink-soft">No recently viewed rooms.</p>
+            <Link to="/listings" className="text-stamp text-sm hover:underline mt-1 inline-block">Explore listings</Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -97,7 +97,7 @@ export default function StudentOverview() {
               <Link
                 key={p._id}
                 to={`/property/${p._id}`}
-                className="flex gap-3 p-3 rounded-[12px] bg-surface-hover/50 border border-border hover:border-primary/30 transition-all group"
+                className="flex gap-3 p-3 rounded-md bg-surface-hover/50 border border-line hover:border-brass/30 transition-all group"
               >
                 <img
                   src={p.images?.[0] || "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=100&h=80&fit=crop"}
@@ -105,12 +105,12 @@ export default function StudentOverview() {
                   className="w-14 h-12 object-cover rounded-lg flex-shrink-0"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-text-primary group-hover:text-primary transition-colors truncate">{p.title}</p>
-                  <p className="text-xs text-text-muted flex items-center gap-1 mt-0.5">
+                  <p className="text-sm font-medium text-ink group-hover:text-stamp transition-colors truncate">{p.title}</p>
+                  <p className="text-xs text-ink-muted flex items-center gap-1 mt-0.5">
                     <MapPin className="w-3 h-3" />
                     {p.location}
                   </p>
-                  <p className="text-xs text-primary font-semibold mt-0.5">₹{p.price?.toLocaleString()}/mo</p>
+                  <p className="text-xs text-stamp font-semibold mt-0.5">₹{p.price?.toLocaleString()}/mo</p>
                 </div>
               </Link>
             ))}
@@ -119,20 +119,20 @@ export default function StudentOverview() {
       </motion.div>
 
       {/* Saved Rooms */}
-      <motion.div variants={fadeUp} className="bg-card rounded-[16px] border border-border p-6">
+      <motion.div variants={fadeUp} className="bg-paper-card rounded-lg border border-line p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-text-primary tracking-tight flex items-center gap-2">
-            <Heart className="w-4.5 h-4.5 text-danger" />
+          <h2 className="text-base font-semibold text-ink tracking-tight flex items-center gap-2">
+            <Heart className="w-4.5 h-4.5 text-stamp" />
             Saved Rooms
           </h2>
-          <span className="text-xs text-text-muted">{data.wishlist.length} saved</span>
+          <span className="text-xs text-ink-muted">{data.wishlist.length} saved</span>
         </div>
 
         {data.wishlist.length === 0 ? (
           <div className="text-center py-8">
-            <Bookmark className="w-8 h-8 text-text-muted mb-2 mx-auto" />
-            <p className="text-sm text-text-secondary">No saved rooms yet.</p>
-            <Link to="/listings" className="text-primary text-sm hover:underline mt-1 inline-block">Browse and save rooms</Link>
+            <Bookmark className="w-8 h-8 text-ink-muted mb-2 mx-auto" />
+            <p className="text-sm text-ink-soft">No saved rooms yet.</p>
+            <Link to="/listings" className="text-stamp text-sm hover:underline mt-1 inline-block">Browse and save rooms</Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -140,7 +140,7 @@ export default function StudentOverview() {
               <Link
                 key={p._id}
                 to={`/property/${p._id}`}
-                className="flex gap-3 p-3 rounded-[12px] bg-surface-hover/50 border border-border hover:border-primary/30 transition-all group"
+                className="flex gap-3 p-3 rounded-md bg-surface-hover/50 border border-line hover:border-brass/30 transition-all group"
               >
                 <img
                   src={p.images?.[0] || "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=100&h=80&fit=crop"}
@@ -148,12 +148,12 @@ export default function StudentOverview() {
                   className="w-14 h-12 object-cover rounded-lg flex-shrink-0"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-text-primary group-hover:text-primary transition-colors truncate">{p.title}</p>
-                  <p className="text-xs text-text-muted flex items-center gap-1 mt-0.5">
+                  <p className="text-sm font-medium text-ink group-hover:text-stamp transition-colors truncate">{p.title}</p>
+                  <p className="text-xs text-ink-muted flex items-center gap-1 mt-0.5">
                     <MapPin className="w-3 h-3" />
                     {p.location}
                   </p>
-                  <p className="text-xs text-primary font-semibold mt-0.5">₹{p.price?.toLocaleString()}/mo</p>
+                  <p className="text-xs text-stamp font-semibold mt-0.5">₹{p.price?.toLocaleString()}/mo</p>
                 </div>
               </Link>
             ))}

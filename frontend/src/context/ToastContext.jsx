@@ -64,10 +64,10 @@ export const ToastProvider = ({ children }) => {
 };
 
 const toastStyles = {
-  success: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  error: "bg-red-50 text-red-800 border-red-200",
-  info: "bg-primary/5 text-primary border-primary/20",
-  warning: "bg-amber-50 text-amber-800 border-amber-200",
+  success: "bg-verified-light text-verified border-verified/20",
+  error: "bg-stamp-light text-stamp border-stamp/20",
+  info: "bg-brass/5 text-brass-dim border-brass/20",
+  warning: "bg-brass/10 text-brass-dim border-brass/20",
 };
 
 const toastIcons = {

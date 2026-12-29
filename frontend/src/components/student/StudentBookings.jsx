@@ -63,29 +63,29 @@ export default function StudentBookings() {
 
   return (
     <motion.div variants={stagger} initial="hidden" animate="show">
-      <motion.h1 variants={fadeUp} className="text-2xl font-bold text-text-primary tracking-tight mb-1">My Bookings</motion.h1>
-      <motion.p variants={fadeUp} className="text-sm text-text-secondary mb-5">
+      <motion.h1 variants={fadeUp} className="text-2xl font-bold text-ink tracking-tight font-display mb-1">My Bookings</motion.h1>
+      <motion.p variants={fadeUp} className="text-sm text-ink-soft mb-5">
         View your current stays and booking history.
       </motion.p>
 
       {loading ? (
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-32 skeleton rounded-[16px]" />
+            <div key={i} className="h-32 skeleton rounded-lg" />
           ))}
         </div>
       ) : (
         <>
           {/* Current & Upcoming */}
           <motion.div variants={fadeUp} className="mb-5">
-            <h2 className="text-lg font-semibold text-text-primary tracking-tight mb-4 flex items-center gap-2">
-              <CalendarCheck className="w-5 h-5 text-primary" />
+            <h2 className="text-lg font-semibold text-ink tracking-tight mb-4 flex items-center gap-2">
+              <CalendarCheck className="w-5 h-5 text-stamp" />
               Current & Upcoming
             </h2>
             {current.length === 0 ? (
-              <div className="bg-card rounded-[16px] border border-border p-8 text-center">
-                <CalendarX className="w-8 h-8 text-text-muted mb-2 mx-auto" />
-                <p className="text-sm text-text-secondary">No active bookings.</p>
+              <div className="bg-paper-card rounded-lg border border-line p-8 text-center">
+                <CalendarX className="w-8 h-8 text-ink-muted mb-2 mx-auto" />
+                <p className="text-sm text-ink-soft">No active bookings.</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -96,12 +96,12 @@ export default function StudentBookings() {
                     <motion.div
                       key={booking._id}
                       variants={fadeUp}
-                      className="bg-card rounded-[16px] border border-border p-5 hover:shadow-md transition-shadow"
+                      className="bg-paper-card rounded-lg border border-line p-5 hover:shadow-md transition-shadow"
                     >
                       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div>
                           <div className="flex items-center gap-2 mb-1">
-                            <h3 className="text-text-primary font-semibold tracking-tight">
+                            <h3 className="text-ink font-semibold tracking-tight">
                               {booking.property?.title || "Property"}
                             </h3>
                             <Badge variant={sc.variant}>
@@ -109,51 +109,51 @@ export default function StudentBookings() {
                               {sc.label}
                             </Badge>
                           </div>
-                          <p className="text-xs text-text-secondary flex items-center gap-1">
+                          <p className="text-xs text-ink-soft flex items-center gap-1">
                             <MapPin className="w-3 h-3" />
                             {booking.property?.location || "—"}
                           </p>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="text-primary font-bold">
+                          <span className="text-stamp font-bold">
                             ₹{(booking.amount || 0).toLocaleString()}
                           </span>
                           {booking.status === "pending" && (
                             <button
                               onClick={() => cancelBooking(booking._id)}
-                              className="text-xs text-danger border border-danger/30 px-3 py-1.5 rounded-[12px] hover:bg-danger/10 transition-colors flex items-center gap-1"
+                              className="text-xs text-stamp border border-stamp/30 px-3 py-1.5 rounded-md hover:bg-stamp/10 transition-colors flex items-center gap-1"
                             >
                               <XCircle className="w-3.5 h-3.5" /> Cancel
                             </button>
                           )}
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 pt-4 border-t border-border">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 pt-4 border-t border-line">
                         <div>
-                          <p className="text-[10px] uppercase tracking-wider text-text-muted">Check In</p>
-                          <p className="text-sm text-text-primary mt-0.5">
+                          <p className="text-[10px] uppercase tracking-wider text-ink-muted">Check In</p>
+                          <p className="text-sm text-ink mt-0.5">
                             {booking.checkIn
                               ? new Date(booking.checkIn).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
                               : "—"}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[10px] uppercase tracking-wider text-text-muted">Check Out</p>
-                          <p className="text-sm text-text-primary mt-0.5">
+                          <p className="text-[10px] uppercase tracking-wider text-ink-muted">Check Out</p>
+                          <p className="text-sm text-ink mt-0.5">
                             {booking.checkOut
                               ? new Date(booking.checkOut).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
                               : "—"}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[10px] uppercase tracking-wider text-text-muted">Amount Paid</p>
-                          <p className="text-sm text-primary font-medium mt-0.5">
+                          <p className="text-[10px] uppercase tracking-wider text-ink-muted">Amount Paid</p>
+                          <p className="text-sm text-stamp font-medium mt-0.5">
                             ₹{(booking.amount || 0).toLocaleString()}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[10px] uppercase tracking-wider text-text-muted">Owner</p>
-                          <p className="text-sm text-text-primary mt-0.5">
+                          <p className="text-[10px] uppercase tracking-wider text-ink-muted">Owner</p>
+                          <p className="text-sm text-ink mt-0.5">
                             {booking.owner?.name || "—"}
                           </p>
                         </div>
@@ -167,25 +167,25 @@ export default function StudentBookings() {
 
           {/* Past Bookings */}
           <motion.div variants={fadeUp} className="mb-5">
-            <h2 className="text-lg font-semibold text-text-primary tracking-tight mb-4 flex items-center gap-2">
-              <History className="w-5 h-5 text-text-secondary" />
+            <h2 className="text-lg font-semibold text-ink tracking-tight mb-4 flex items-center gap-2">
+              <History className="w-5 h-5 text-ink-soft" />
               Past Bookings
             </h2>
             {past.length === 0 ? (
-              <div className="bg-card rounded-[16px] border border-border p-8 text-center">
-                <Inbox className="w-8 h-8 text-text-muted mb-2 mx-auto" />
-                <p className="text-sm text-text-secondary">No past bookings.</p>
+              <div className="bg-paper-card rounded-lg border border-line p-8 text-center">
+                <Inbox className="w-8 h-8 text-ink-muted mb-2 mx-auto" />
+                <p className="text-sm text-ink-soft">No past bookings.</p>
               </div>
             ) : (
-              <div className="bg-card rounded-[16px] border border-border overflow-hidden">
+              <div className="bg-paper-card rounded-lg border border-line overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
-                      <tr className="border-b border-border">
+                      <tr className="border-b border-line">
                         {["Room", "Stay Period", "Status", "Amount"].map((h) => (
                           <th
                             key={h}
-                            className="text-left p-4 text-[10px] uppercase tracking-wider text-text-muted font-medium"
+                            className="text-left p-4 text-[10px] uppercase tracking-wider text-ink-muted font-medium"
                           >
                             {h}
                           </th>
@@ -199,17 +199,17 @@ export default function StudentBookings() {
                         return (
                           <tr
                             key={booking._id}
-                            className="border-b border-border last:border-b-0 hover:bg-surface-hover transition-colors"
+                            className="border-b border-line last:border-b-0 hover:bg-surface-hover transition-colors"
                           >
                             <td className="p-4">
-                              <p className="text-text-primary text-sm font-medium">
+                              <p className="text-ink text-sm font-medium">
                                 {booking.property?.title || "—"}
                               </p>
-                              <p className="text-text-muted text-xs">
+                              <p className="text-ink-muted text-xs">
                                 {booking.property?.location || ""}
                               </p>
                             </td>
-                            <td className="p-4 text-text-secondary text-sm">
+                            <td className="p-4 text-ink-soft text-sm">
                               {booking.checkIn
                                 ? new Date(booking.checkIn).toLocaleDateString("en-US", { month: "short", day: "numeric" })
                                 : "—"}{" "}
@@ -224,7 +224,7 @@ export default function StudentBookings() {
                                 {sc.label}
                               </Badge>
                             </td>
-                            <td className="p-4 text-primary text-sm font-medium">
+                            <td className="p-4 text-stamp text-sm font-medium">
                               ₹{(booking.amount || 0).toLocaleString()}
                             </td>
                           </tr>

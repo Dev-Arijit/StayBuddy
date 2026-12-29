@@ -39,18 +39,18 @@ export default function FilterSidebar({
   };
 
   return (
-    <div className="w-72 bg-white p-6 border-r border-border shrink-0 sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto hidden md:block">
+    <div className="w-72 bg-paper-card p-6 border-r border-line shrink-0 sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto hidden md:block">
 
       <div className="flex items-center gap-2 mb-4">
-        <SlidersHorizontal className="w-4 h-4 text-primary" />
-        <h2 className="text-[11px] font-semibold tracking-[0.15em] uppercase text-text-secondary">
+        <SlidersHorizontal className="w-4 h-4 text-brass" />
+        <h2 className="text-[11px] font-semibold tracking-[0.15em] uppercase text-ink-soft font-mono">
           Refine Search
         </h2>
       </div>
 
       {/* PRICE RANGE */}
       <div className="mb-5">
-        <p className="font-medium text-sm mb-3 text-text-primary">Price Range</p>
+        <p className="font-medium text-sm mb-3 text-ink">Price Range</p>
         <input
           type="range"
           min="1000"
@@ -58,18 +58,18 @@ export default function FilterSidebar({
           step="500"
           value={maxPrice}
           onChange={(e) => setMaxPrice(Number(e.target.value))}
-          className="w-full accent-primary"
+          className="w-full accent-brass"
         />
-        <div className="flex justify-between text-xs text-text-secondary mt-2">
-          <span>₹1,000</span>
-          <span className="text-primary font-medium">₹{maxPrice.toLocaleString()}</span>
+        <div className="flex justify-between text-xs text-ink-soft mt-2">
+          <span className="font-mono">₹1,000</span>
+          <span className="text-brass-dim font-medium font-mono">₹{maxPrice.toLocaleString()}</span>
         </div>
       </div>
 
       {/* DISTANCE TO CAMPUS */}
       <div className="mb-5">
-        <p className="font-medium text-sm mb-3 text-text-primary flex items-center gap-1.5">
-          <MapPin className="w-3.5 h-3.5 text-text-muted" />
+        <p className="font-medium text-sm mb-3 text-ink flex items-center gap-1.5">
+          <MapPin className="w-3.5 h-3.5 text-ink-muted" />
           Distance to Campus
         </p>
         <div className="grid grid-cols-2 gap-2">
@@ -77,10 +77,10 @@ export default function FilterSidebar({
             <button
               key={d}
               onClick={() => setSelectedDistance(selectedDistance === d ? "" : d)}
-              className={`text-xs px-3 py-2 rounded-[12px] border transition-all ${
+              className={`text-xs px-3 py-2 rounded-md border transition-all ${
                 selectedDistance === d
-                  ? "border-primary text-primary bg-primary/5 shadow-sm"
-                  : "border-border text-text-secondary hover:border-primary hover:text-primary"
+                  ? "border-brass text-brass-dim bg-brass/5 shadow-sm"
+                  : "border-line text-ink-soft hover:border-brass hover:text-brass-dim"
               }`}
             >
               {d}
@@ -91,8 +91,8 @@ export default function FilterSidebar({
 
       {/* SHARING TYPE */}
       <div className="mb-5">
-        <p className="font-medium text-sm mb-3 text-text-primary flex items-center gap-1.5">
-          <Bed className="w-3.5 h-3.5 text-text-muted" />
+        <p className="font-medium text-sm mb-3 text-ink flex items-center gap-1.5">
+          <Bed className="w-3.5 h-3.5 text-ink-muted" />
           Sharing Type
         </p>
         <select
@@ -112,20 +112,20 @@ export default function FilterSidebar({
 
       {/* AMENITIES */}
       <div className="mb-5">
-        <p className="font-medium text-sm mb-3 text-text-primary">Amenities</p>
+        <p className="font-medium text-sm mb-3 text-ink">Amenities</p>
         <div className="space-y-2">
           {amenityOptions.map((a) => {
             const Icon = a.icon;
             return (
               <label
                 key={a.label}
-                className="flex items-center gap-2.5 text-sm text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                className="flex items-center gap-2.5 text-sm text-ink-soft hover:text-ink transition-colors cursor-pointer"
               >
                 <input
                   type="checkbox"
                   checked={amenities.includes(a.label)}
                   onChange={() => toggleAmenity(a.label)}
-                  className="accent-primary w-3.5 h-3.5 rounded"
+                  className="accent-brass w-3.5 h-3.5 rounded"
                 />
                 <Icon className="w-3.5 h-3.5" />
                 {a.label}

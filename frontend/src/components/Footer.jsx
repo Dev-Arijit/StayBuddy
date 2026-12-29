@@ -8,7 +8,7 @@ export default function Footer() {
   const companyLinks = [
     { label: "About Us", to: "/" },
     { label: "Contact", to: "/" },
-    { label: "Housing", to: "/listings" },
+    { label: "Room Directory", to: "/listings" },
     { label: "Career", to: "/" },
   ];
 
@@ -25,7 +25,7 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="lp-footer" style={{ background: "#0F0F1A", color: "#fff" }}>
+    <footer className="lp-footer bg-felt text-white">
 
       {/* Main Footer Content */}
       <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10">
@@ -34,12 +34,12 @@ export default function Footer() {
           {/* Brand Column */}
           <div>
             <Link to="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 bg-primary rounded-[10px] flex items-center justify-center">
-                <span className="text-white text-sm font-extrabold">S</span>
+              <div className="w-8 h-8 bg-stamp rounded-sm flex items-center justify-center border border-stamp-deep">
+                <span className="text-white text-sm font-extrabold font-mono">S</span>
               </div>
-              <span className="text-lg font-bold tracking-tight text-white">StayBuddy</span>
+              <span className="text-lg font-bold tracking-tight text-white font-heading">StayBuddy</span>
             </Link>
-            <p className="text-xs mt-4 leading-relaxed" style={{ color: "#9CA3AF" }}>
+            <p className="text-xs mt-4 leading-relaxed text-white/50">
               The leading marketplace for student housing, helping
               students find their perfect home away from home.
             </p>
@@ -47,8 +47,7 @@ export default function Footer() {
               {socialLinks.map((s) => (
                 <button
                   key={s.label}
-                  className="w-9 h-9 rounded-[10px] flex items-center justify-center transition-all hover:bg-white/10"
-                  style={{ background: "#1F1F30", color: "#9CA3AF" }}
+                  className="w-9 h-9 rounded-md flex items-center justify-center transition-all bg-white/[0.06] text-white/50 hover:bg-white/[0.12] hover:text-brass-light"
                   title={s.label}
                   aria-label={s.label}
                 >
@@ -60,13 +59,13 @@ export default function Footer() {
 
           {/* Company Column */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: "#fff" }}>
+            <h4 className="text-[10px] font-bold uppercase tracking-[0.15em] mb-4 text-brass-light">
               Company
             </h4>
             <ul className="space-y-2.5">
               {companyLinks.map((link) => (
                 <li key={link.label}>
-                  <Link to={link.to} className="text-sm hover:text-white transition-colors" style={{ color: "#9CA3AF" }}>
+                  <Link to={link.to} className="text-sm text-white/50 hover:text-brass-light transition-colors">
                     {link.label}
                   </Link>
                 </li>
@@ -76,13 +75,13 @@ export default function Footer() {
 
           {/* Legal Column */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: "#fff" }}>
+            <h4 className="text-[10px] font-bold uppercase tracking-[0.15em] mb-4 text-brass-light">
               Legal
             </h4>
             <ul className="space-y-2.5">
               {legalLinks.map((link) => (
                 <li key={link.label}>
-                  <Link to={link.to} className="text-sm hover:text-white transition-colors" style={{ color: "#9CA3AF" }}>
+                  <Link to={link.to} className="text-sm text-white/50 hover:text-brass-light transition-colors">
                     {link.label}
                   </Link>
                 </li>
@@ -92,10 +91,10 @@ export default function Footer() {
 
           {/* Newsletter Column */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: "#fff" }}>
+            <h4 className="text-[10px] font-bold uppercase tracking-[0.15em] mb-4 text-brass-light">
               Newsletter
             </h4>
-            <p className="text-xs mb-3" style={{ color: "#9CA3AF" }}>
+            <p className="text-xs mb-3 text-white/50">
               Get the latest student housing updates.
             </p>
             <div className="flex items-center gap-2">
@@ -104,13 +103,11 @@ export default function Footer() {
                 placeholder="your email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="flex-1 text-sm px-3 py-2.5 rounded-[10px] outline-none transition-all focus:ring-2 focus:ring-primary/50"
-                style={{ background: "#1F1F30", border: "1px solid #2D2D44", color: "#fff" }}
+                className="flex-1 text-sm px-3 py-2.5 rounded-md outline-none transition-all bg-white/[0.06] border border-white/10 text-white placeholder:text-white/30 focus:border-brass/50 focus:ring-1 focus:ring-brass/30"
                 id="footer-newsletter-input"
               />
               <button
-                className="text-sm font-semibold px-4 py-2.5 rounded-[10px] transition-all hover:opacity-90 flex items-center gap-1"
-                style={{ background: "#6D28D9", color: "#fff" }}
+                className="text-sm font-semibold px-4 py-2.5 rounded-md transition-all bg-stamp hover:bg-stamp-deep text-white flex items-center gap-1"
                 id="footer-newsletter-btn"
               >
                 Join
@@ -123,12 +120,12 @@ export default function Footer() {
       </div>
 
       {/* Copyright Bar */}
-      <div style={{ borderTop: "1px solid #1F1F30" }}>
+      <div className="border-t border-white/[0.06]">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 py-4 flex flex-col md:flex-row items-center justify-between gap-2">
-          <p className="text-xs" style={{ color: "#6B7280" }}>
+          <p className="text-xs text-white/30">
             © {new Date().getFullYear()} StayBuddy. All Rights reserved.
           </p>
-          <p className="text-xs" style={{ color: "#6B7280" }}>
+          <p className="text-xs text-white/30 font-mono tracking-wide">
             Your Perfect Stay Awaits.
           </p>
         </div>

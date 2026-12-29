@@ -19,8 +19,8 @@ export default function Card({
   return (
     <Component
       className={clsx(
-        'bg-card rounded-[16px] border border-border',
-        hover && 'transition-all duration-250 hover:-translate-y-1 hover:shadow-[0_8px_25px_rgba(0,0,0,0.08)] hover:border-outline',
+        'bg-paper-card rounded-lg border border-line',
+        hover && 'transition-all duration-250 hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(26,22,16,0.06)] hover:border-line-dark',
         padding,
         className
       )}

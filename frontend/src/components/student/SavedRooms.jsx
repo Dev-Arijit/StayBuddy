@@ -29,15 +29,15 @@ export default function SavedRooms() {
 
   return (
     <motion.div variants={stagger} initial="hidden" animate="show">
-      <motion.h1 variants={fadeUp} className="text-2xl font-bold text-text-primary tracking-tight mb-1">Saved Rooms</motion.h1>
-      <motion.p variants={fadeUp} className="text-sm text-text-secondary mb-5">
+      <motion.h1 variants={fadeUp} className="text-2xl font-bold text-ink tracking-tight font-display mb-1">Saved Rooms</motion.h1>
+      <motion.p variants={fadeUp} className="text-sm text-ink-soft mb-5">
         Properties you&apos;ve saved for later. Click to view details.
       </motion.p>
 
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-card rounded-[16px] border border-border overflow-hidden">
+            <div key={i} className="bg-paper-card rounded-lg border border-line overflow-hidden">
               <div className="h-40 skeleton" />
               <div className="p-4 space-y-3">
                 <div className="h-5 skeleton w-3/4 rounded-lg" />
@@ -47,10 +47,10 @@ export default function SavedRooms() {
           ))}
         </div>
       ) : wishlist.length === 0 ? (
-        <motion.div variants={fadeUp} className="bg-card rounded-[16px] border border-border p-12 text-center">
-          <Bookmark className="w-10 h-10 text-text-muted mb-3 mx-auto" />
-          <h3 className="text-lg font-medium text-text-primary mb-1">No saved rooms</h3>
-          <p className="text-text-secondary text-sm mb-4">
+        <motion.div variants={fadeUp} className="bg-paper-card rounded-lg border border-line p-12 text-center">
+          <Bookmark className="w-10 h-10 text-ink-muted mb-3 mx-auto" />
+          <h3 className="text-lg font-medium text-ink mb-1">No saved rooms</h3>
+          <p className="text-ink-soft text-sm mb-4">
             Browse listings and click the heart icon to save rooms here.
           </p>
           <Link to="/listings" className="btn-primary text-sm inline-flex items-center gap-2">
@@ -63,7 +63,7 @@ export default function SavedRooms() {
             <motion.div
               key={property._id}
               variants={fadeUp}
-              className="bg-card rounded-[16px] border border-border overflow-hidden group hover:border-primary/30 hover:shadow-md transition-all"
+              className="bg-paper-card rounded-lg border border-line overflow-hidden group hover:border-brass/30 hover:shadow-md transition-all"
             >
               {/* Image */}
               <div className="relative h-40 bg-surface-hover">
@@ -75,18 +75,18 @@ export default function SavedRooms() {
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
-                    <Image className="w-8 h-8 text-text-muted" />
+                    <Image className="w-8 h-8 text-ink-muted" />
                   </div>
                 )}
                 {/* Remove button */}
                 <button
                   onClick={() => removeFromWishlist(property._id)}
-                  className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center hover:bg-danger/80 transition-colors"
+                  className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center hover:bg-stamp/80 transition-colors"
                 >
-                  <Heart className="w-4 h-4 text-danger fill-danger" />
+                  <Heart className="w-4 h-4 text-stamp fill-danger" />
                 </button>
                 {/* Price badge */}
-                <span className="absolute bottom-3 right-3 bg-primary text-white text-xs font-bold px-3 py-1.5 rounded-[12px]">
+                <span className="absolute bottom-3 right-3 bg-stamp text-white text-xs font-bold px-3 py-1.5 rounded-md">
                   ₹{property.price?.toLocaleString()}/mo
                 </span>
               </div>
@@ -95,21 +95,21 @@ export default function SavedRooms() {
               <div className="p-4">
                 <Link
                   to={`/property/${property._id}`}
-                  className="text-text-primary font-semibold tracking-tight hover:text-primary transition-colors"
+                  className="text-ink font-semibold tracking-tight hover:text-stamp transition-colors"
                 >
                   {property.title}
                 </Link>
-                <p className="text-xs text-text-secondary mt-1 flex items-center gap-1">
+                <p className="text-xs text-ink-soft mt-1 flex items-center gap-1">
                   <MapPin className="w-3 h-3" />
                   {property.location}
                 </p>
-                <div className="flex items-center gap-3 mt-3 pt-3 border-t border-border">
-                  <span className="text-xs text-text-muted flex items-center gap-1">
+                <div className="flex items-center gap-3 mt-3 pt-3 border-t border-line">
+                  <span className="text-xs text-ink-muted flex items-center gap-1">
                     <Users className="w-3 h-3" />
                     {property.capacity || "—"}
                   </span>
                   {property.amenities && property.amenities.length > 0 && (
-                    <span className="text-xs text-text-muted">
+                    <span className="text-xs text-ink-muted">
                       {property.amenities.length} amenities
                     </span>
                   )}

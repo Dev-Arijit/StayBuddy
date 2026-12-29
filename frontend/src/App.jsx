@@ -12,6 +12,7 @@ import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
+import AIChatbot from "./components/AIChatbot";
 
 // Protected route — redirects to /login if not authenticated
 function ProtectedRoute({ children }) {
@@ -48,6 +49,7 @@ function AppContent() {
       </Routes>
       {!isAuth && !isDashboard && <Footer />}
       <BackToTop />
+      {!isAuth && <AIChatbot />}
     </>
   );
 }

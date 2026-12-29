@@ -34,7 +34,7 @@ function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background-base to-primary/10 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-felt px-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -43,10 +43,10 @@ function Login() {
       >
         {/* Brand */}
         <div className="text-center mb-8">
-          <Link to="/" className="text-2xl font-bold text-primary tracking-tight hover:opacity-80 transition-opacity">
-            StayBuddy
+          <Link to="/" className="text-2xl font-bold text-white tracking-tight hover:opacity-80 transition-opacity font-heading">
+            Stay<span className="text-brass-light">Buddy</span>
           </Link>
-          <p className="text-sm text-text-secondary mt-1">Your Perfect Stay Awaits</p>
+          <p className="text-sm text-white/50 mt-1">Your Perfect Stay Awaits</p>
         </div>
 
         <motion.form
@@ -54,19 +54,19 @@ function Login() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1, duration: 0.4 }}
           onSubmit={handleSubmit}
-          className="bg-white p-8 rounded-[16px] border border-border space-y-5 shadow-md"
+          className="bg-paper-card p-8 rounded-lg border border-line space-y-5 shadow-xl"
         >
           <div className="text-center mb-2">
-            <h1 className="text-xl font-bold text-text-primary tracking-tight">Welcome Back</h1>
-            <p className="text-sm text-text-secondary mt-1">Sign in to your account</p>
+            <h1 className="text-xl font-bold text-ink tracking-tight font-display">Welcome Back</h1>
+            <p className="text-sm text-ink-soft mt-1">Sign in to your account</p>
           </div>
 
           <div>
-            <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">
+            <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5 font-medium">
               Email Address
             </label>
             <div className="relative">
-              <Mail size={16} className="input-icon-left text-text-muted" />
+              <Mail size={16} className="input-icon-left text-ink-muted" />
               <input
                 id="login-email"
                 type="email"
@@ -80,11 +80,11 @@ function Login() {
           </div>
 
           <div>
-            <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">
+            <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5 font-medium">
               Password
             </label>
             <div className="relative">
-              <Lock size={16} className="input-icon-left text-text-muted" />
+              <Lock size={16} className="input-icon-left text-ink-muted" />
               <input
                 id="login-password"
                 type={showPassword ? "text" : "password"}
@@ -97,7 +97,7 @@ function Login() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="input-icon-right text-text-muted hover:text-text-primary transition-colors"
+                className="input-icon-right text-ink-muted hover:text-ink transition-colors"
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
@@ -122,9 +122,9 @@ function Login() {
             )}
           </motion.button>
 
-          <p className="text-center text-sm text-text-secondary">
+          <p className="text-center text-sm text-ink-soft">
             Don&apos;t have an account?{" "}
-            <Link to="/register" className="text-primary hover:underline font-medium">
+            <Link to="/register" className="text-stamp hover:underline font-medium">
               Create one
             </Link>
           </p>

@@ -51,7 +51,7 @@ export default function BackToTop() {
   return (
     <button
       onClick={scrollToTop}
-      className="fixed bottom-6 left-6 z-40 w-10 h-10 rounded-full bg-primary text-white shadow-lg hover:bg-primary-hover hover:shadow-xl transition-all duration-200 flex items-center justify-center group"
+      className="fixed bottom-6 left-6 z-40 w-10 h-10 rounded-full bg-felt text-brass-light shadow-lg hover:bg-felt-soft hover:shadow-xl transition-all duration-200 flex items-center justify-center group border border-brass/30"
       aria-label="Back to top"
       title="Back to top"
       style={{

@@ -9,7 +9,7 @@ export default function Dashboard() {
 
   if (!user) {
     return (
-      <div className="p-10 text-error">
+      <div className="p-10 text-stamp">
         Please login first
       </div>
     );

@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import {
   Building2, MapPin, IndianRupee, Upload, Send, X, Plus,
   Wifi, AirVent, WashingMachine, Bike, CookingPot, PawPrint, Zap, Car,
-  ShieldCheck, Image, Loader2,
+  ShieldCheck, Image, Loader2, Sparkles,
 } from "lucide-react";
 
 const amenityOptions = [
@@ -32,9 +32,42 @@ export default function AddPropertyForm({ onSuccess }) {
   const [imageFiles, setImageFiles] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+
+  const handleGenerateDescription = async () => {
+    if (!formData.title && !formData.location) {
+      toast.error("Please fill in a title or location first.");
+      return;
+    }
+    setAiLoading(true);
+    try {
+      const res = await API.post("/ai/generate-description", {
+        title: formData.title,
+        location: formData.location,
+        price: formData.price,
+        capacity: formData.capacity,
+        amenities: selectedAmenities,
+      });
+      if (res.data.success) {
+        const fullText = res.data.data.description;
+        // Typing animation
+        setFormData((prev) => ({ ...prev, description: "" }));
+        let i = 0;
+        const interval = setInterval(() => {
+          i++;
+          setFormData((prev) => ({ ...prev, description: fullText.slice(0, i) }));
+          if (i >= fullText.length) clearInterval(interval);
+        }, 12);
+        toast.success("Description generated!");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to generate description");
+    }
+    setAiLoading(false);
+  };
 
   if (!user || user.role !== "owner") {
-    return <div className="p-10 text-danger font-medium">Access Denied</div>;
+    return <div className="p-10 text-stamp font-medium">Access Denied</div>;
   }
 
   const handleFiles = (files) => {
@@ -102,24 +135,24 @@ export default function AddPropertyForm({ onSuccess }) {
     <motion.div variants={stagger} initial="hidden" animate="show" className="grid grid-cols-1 lg:grid-cols-5 gap-8">
       {/* FORM */}
       <motion.div variants={fadeItem} className="lg:col-span-3">
-        <h1 className="text-2xl font-bold text-text-primary tracking-tight mb-1">List Your Space</h1>
-        <p className="text-sm text-text-secondary mb-8">Fill out the details to reach thousands of students searching for their next home.</p>
+        <h1 className="text-2xl font-bold text-ink tracking-tight font-display mb-1">List Your Space</h1>
+        <p className="text-sm text-ink-soft mb-8">Fill out the details to reach thousands of students searching for their next home.</p>
 
         <form onSubmit={handleSubmit} className="space-y-8">
 
           {/* Property Details */}
           <motion.div variants={fadeItem}>
-            <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-text-secondary flex items-center gap-2 mb-4">
-              <Building2 className="w-4 h-4 text-primary" />
+            <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-ink-soft flex items-center gap-2 mb-4">
+              <Building2 className="w-4 h-4 text-stamp" />
               Property Details
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Listing Title</label>
+                <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5">Listing Title</label>
                 <input name="title" value={formData.title} onChange={handleChange} placeholder="Modern Loft near Campus" className="input-base w-full text-sm" required />
               </div>
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Property Type</label>
+                <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5">Property Type</label>
                 <select name="capacity" value={formData.capacity} onChange={handleChange} className="input-base w-full text-sm">
                   <option>1 Sharing</option>
                   <option>2 Sharing</option>
@@ -128,15 +161,15 @@ export default function AddPropertyForm({ onSuccess }) {
               </div>
             </div>
             <div className="mt-4">
-              <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Address</label>
+              <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5">Address</label>
               <input name="location" value={formData.location} onChange={handleChange} placeholder="123 Academic Way, University District" className="input-base w-full text-sm" required />
             </div>
           </motion.div>
 
           {/* Amenities */}
           <motion.div variants={fadeItem}>
-            <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-text-secondary flex items-center gap-2 mb-4">
-              <ShieldCheck className="w-4 h-4 text-primary" />
+            <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-ink-soft flex items-center gap-2 mb-4">
+              <ShieldCheck className="w-4 h-4 text-stamp" />
               Amenities
             </h2>
             <div className="flex flex-wrap gap-2">
@@ -147,10 +180,10 @@ export default function AddPropertyForm({ onSuccess }) {
                     key={a.label}
                     type="button"
                     onClick={() => toggleAmenity(a.label)}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-[12px] border text-sm transition-all ${
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-md border text-sm transition-all ${
                       selectedAmenities.includes(a.label)
-                        ? "bg-primary/15 text-primary border-primary/30 shadow-sm"
-                        : "text-text-secondary border-border hover:border-primary/50"
+                        ? "bg-stamp/15 text-stamp border-brass/30 shadow-sm"
+                        : "text-ink-soft border-line hover:border-brass/50"
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -163,21 +196,21 @@ export default function AddPropertyForm({ onSuccess }) {
 
           {/* Price & Lease */}
           <motion.div variants={fadeItem}>
-            <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-text-secondary flex items-center gap-2 mb-4">
-              <IndianRupee className="w-4 h-4 text-primary" />
+            <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-ink-soft flex items-center gap-2 mb-4">
+              <IndianRupee className="w-4 h-4 text-stamp" />
               Price & Lease Terms
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Monthly Rent (₹)</label>
+                <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5">Monthly Rent (₹)</label>
                 <input name="price" type="number" value={formData.price} onChange={handleChange} placeholder="5000" className="input-base w-full text-sm" required />
               </div>
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Security Deposit (₹)</label>
+                <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5">Security Deposit (₹)</label>
                 <input type="number" placeholder="5000" className="input-base w-full text-sm" />
               </div>
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Lease Length</label>
+                <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5">Lease Length</label>
                 <select className="input-base w-full text-sm">
                   <option>6 Months</option>
                   <option>12 Months</option>
@@ -188,36 +221,50 @@ export default function AddPropertyForm({ onSuccess }) {
 
           {/* Description */}
           <motion.div variants={fadeItem}>
-            <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">Description</label>
-            <textarea name="description" value={formData.description} onChange={handleChange} rows={3} placeholder="Describe your space..." className="input-base w-full text-sm resize-none" />
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-[10px] uppercase tracking-wider text-ink-muted">Description</label>
+              <button
+                type="button"
+                onClick={handleGenerateDescription}
+                disabled={aiLoading}
+                className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md transition-all disabled:opacity-50 bg-gradient-to-r from-violet-500/10 to-indigo-500/10 text-indigo-600 hover:from-violet-500/20 hover:to-indigo-500/20 border border-indigo-200/50"
+              >
+                {aiLoading ? (
+                  <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Generating...</>
+                ) : (
+                  <><Sparkles className="w-3.5 h-3.5" /> Generate with AI</>
+                )}
+              </button>
+            </div>
+            <textarea name="description" value={formData.description} onChange={handleChange} rows={3} placeholder="Describe your space or click 'Generate with AI' to auto-create a description..." className="input-base w-full text-sm resize-none" />
           </motion.div>
 
           {/* Photo Upload */}
           <motion.div variants={fadeItem}>
-            <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-text-secondary flex items-center gap-2 mb-4">
-              <Image className="w-4 h-4 text-primary" />
+            <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-ink-soft flex items-center gap-2 mb-4">
+              <Image className="w-4 h-4 text-stamp" />
               Photo Upload
             </h2>
             <div
               onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave}
-              className={`border-2 border-dashed rounded-[16px] p-8 text-center transition cursor-pointer ${
-                isDragging ? "border-primary bg-primary/5" : "border-border"
+              className={`border-2 border-dashed rounded-lg p-8 text-center transition cursor-pointer ${
+                isDragging ? "border-brass bg-stamp/5" : "border-line"
               }`}
             >
               <input type="file" multiple accept="image/*" onChange={(e) => handleFiles(e.target.files)} className="hidden" id="imageUpload" />
               <label htmlFor="imageUpload" className="cursor-pointer block">
-                <Upload className="w-8 h-8 text-text-muted mb-2 mx-auto" />
-                <p className="text-sm text-text-secondary">Main Photo — Drop or click to upload</p>
+                <Upload className="w-8 h-8 text-ink-muted mb-2 mx-auto" />
+                <p className="text-sm text-ink-soft">Main Photo — Drop or click to upload</p>
               </label>
             </div>
 
             {imagePreviews.length > 0 && (
               <div className="grid grid-cols-4 gap-3 mt-4">
                 {imagePreviews.map((img, index) => (
-                  <div key={index} className="relative group rounded-[12px] overflow-hidden border border-border">
+                  <div key={index} className="relative group rounded-md overflow-hidden border border-line">
                     <img src={img} alt="preview" className="h-24 w-full object-cover" />
                     {index === 0 && (
-                      <span className="absolute top-1 left-1 bg-primary text-white text-[10px] px-1.5 py-0.5 rounded-md font-medium">Cover</span>
+                      <span className="absolute top-1 left-1 bg-stamp text-white text-[10px] px-1.5 py-0.5 rounded-md font-medium">Cover</span>
                     )}
                     <button
                       type="button" onClick={() => removeImage(index)}
@@ -228,8 +275,8 @@ export default function AddPropertyForm({ onSuccess }) {
                   </div>
                 ))}
                 {imagePreviews.length < 4 && (
-                  <label htmlFor="imageUpload" className="h-24 border-2 border-dashed border-border rounded-[12px] flex items-center justify-center cursor-pointer hover:border-primary transition-colors">
-                    <Plus className="w-6 h-6 text-text-muted" />
+                  <label htmlFor="imageUpload" className="h-24 border-2 border-dashed border-line rounded-md flex items-center justify-center cursor-pointer hover:border-brass transition-colors">
+                    <Plus className="w-6 h-6 text-ink-muted" />
                   </label>
                 )}
               </div>
@@ -257,52 +304,52 @@ export default function AddPropertyForm({ onSuccess }) {
       <motion.div variants={fadeItem} className="lg:col-span-2">
         <div className="sticky top-24">
           <div className="flex items-center justify-between mb-3">
-            <p className="text-xs text-text-muted uppercase tracking-wider font-medium">Live Preview</p>
+            <p className="text-xs text-ink-muted uppercase tracking-wider font-medium">Live Preview</p>
           </div>
-          <div className="bg-card rounded-[16px] border border-border overflow-hidden shadow-sm">
+          <div className="bg-paper-card rounded-lg border border-line overflow-hidden shadow-sm">
             <div className="h-48 bg-surface-hover relative">
               {imagePreviews[0] ? (
                 <img src={imagePreviews[0]} alt="preview" className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
-                  <Image className="w-10 h-10 text-text-muted" />
+                  <Image className="w-10 h-10 text-ink-muted" />
                 </div>
               )}
               {formData.price && (
-                <span className="absolute top-3 right-3 bg-primary text-white text-xs font-bold px-3 py-1.5 rounded-[12px]">
+                <span className="absolute top-3 right-3 bg-stamp text-white text-xs font-bold px-3 py-1.5 rounded-md">
                   ₹{Number(formData.price).toLocaleString()}/mo
                 </span>
               )}
             </div>
             <div className="p-4">
               <div className="flex gap-2 mb-2">
-                <span className="bg-emerald-50 text-emerald-700 text-[9px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md border border-emerald-200">Verified Owner</span>
+                <span className="bg-verified-light text-verified text-[9px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md border border-verified/20">Verified Owner</span>
               </div>
-              <h3 className="font-semibold text-text-primary tracking-tight">
+              <h3 className="font-semibold text-ink tracking-tight">
                 {formData.title || "Modern Loft near Campus"}
               </h3>
-              <p className="text-xs text-text-secondary mt-1 flex items-center gap-1">
+              <p className="text-xs text-ink-soft mt-1 flex items-center gap-1">
                 <MapPin className="w-3 h-3" />
                 {formData.location || "123 Academic Way, University District"}
               </p>
-              <div className="grid grid-cols-3 gap-3 mt-4 pt-3 border-t border-border">
+              <div className="grid grid-cols-3 gap-3 mt-4 pt-3 border-t border-line">
                 {[
                   { label: "Bedrooms", value: formData.capacity?.charAt(0) || "1" },
                   { label: "Bathrooms", value: "Shared" },
                   { label: "Sq Ft", value: "340" },
                 ].map((spec) => (
                   <div key={spec.label} className="text-center">
-                    <p className="text-[10px] uppercase tracking-wider text-text-muted">{spec.label}</p>
-                    <p className="text-sm font-semibold text-text-primary">{spec.value}</p>
+                    <p className="text-[10px] uppercase tracking-wider text-ink-muted">{spec.label}</p>
+                    <p className="text-sm font-semibold text-ink">{spec.value}</p>
                   </div>
                 ))}
               </div>
               {selectedAmenities.length > 0 && (
-                <div className="mt-3 pt-3 border-t border-border">
-                  <p className="text-[10px] uppercase tracking-wider text-text-muted mb-2">Top Amenities</p>
+                <div className="mt-3 pt-3 border-t border-line">
+                  <p className="text-[10px] uppercase tracking-wider text-ink-muted mb-2">Top Amenities</p>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedAmenities.slice(0, 3).map((a) => (
-                      <span key={a} className="text-[10px] text-text-secondary flex items-center gap-1">
+                      <span key={a} className="text-[10px] text-ink-soft flex items-center gap-1">
                         <ShieldCheck className="w-3 h-3 text-emerald-500" />{a}
                       </span>
                     ))}

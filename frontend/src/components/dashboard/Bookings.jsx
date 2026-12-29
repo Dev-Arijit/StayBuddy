@@ -51,8 +51,8 @@ export default function Bookings() {
     <div>
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-5">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary tracking-tight">Bookings</h1>
-          <p className="text-sm text-text-secondary mt-1">Manage booking requests and track tenant schedules.</p>
+          <h1 className="text-2xl font-bold text-ink tracking-tight font-display">Bookings</h1>
+          <p className="text-sm text-ink-soft mt-1">Manage booking requests and track tenant schedules.</p>
         </div>
         <div className="flex gap-3 mt-4 md:mt-0">
           <button className="btn-secondary text-xs flex items-center gap-1.5">
@@ -68,9 +68,9 @@ export default function Bookings() {
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
-        <StatCard label="Total Bookings" value={bookings.length} icon={CalendarDays} iconColor="text-primary" iconBg="bg-primary/10" index={0} />
-        <StatCard label="Active" value={bookings.filter((b) => b.status === "confirmed").length} icon={CheckCircle} iconColor="text-success" iconBg="bg-success/10" index={1} />
-        <StatCard label="Revenue" value={`₹${totalRevenue.toLocaleString()}`} icon={Wallet} iconColor="text-primary" iconBg="bg-primary/10" index={2} />
+        <StatCard label="Total Bookings" value={bookings.length} icon={CalendarDays} iconColor="text-stamp" iconBg="bg-stamp/10" index={0} />
+        <StatCard label="Active" value={bookings.filter((b) => b.status === "confirmed").length} icon={CheckCircle} iconColor="text-verified" iconBg="bg-verified/10" index={1} />
+        <StatCard label="Revenue" value={`₹${totalRevenue.toLocaleString()}`} icon={Wallet} iconColor="text-stamp" iconBg="bg-stamp/10" index={2} />
       </div>
 
       {/* Filter Tabs */}
@@ -79,10 +79,10 @@ export default function Bookings() {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`text-xs px-4 py-2 rounded-[10px] font-medium capitalize transition-all whitespace-nowrap ${
+            className={`text-xs px-4 py-2 rounded-md font-medium capitalize transition-all whitespace-nowrap ${
               filter === f
-                ? "bg-primary text-white shadow-sm"
-                : "bg-card text-text-secondary border border-border hover:border-primary/30 hover:text-primary"
+                ? "bg-stamp text-white shadow-sm"
+                : "bg-paper-card text-ink-soft border border-line hover:border-brass/30 hover:text-stamp"
             }`}
           >
             {f === "all" ? "All" : f} {f !== "all" && `(${bookings.filter(b => b.status === f).length})`}
@@ -95,7 +95,7 @@ export default function Bookings() {
         {loading ? (
           <div className="p-8 space-y-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-14 skeleton rounded-[12px]" />
+              <div key={i} className="h-14 skeleton rounded-md" />
             ))}
           </div>
         ) : filtered.length === 0 ? (
@@ -104,9 +104,9 @@ export default function Bookings() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-border bg-surface-bright/50">
+                <tr className="border-b border-line bg-paper-warm/50">
                   {["Property", "Tenant", "Check-in", "Check-out", "Amount", "Status", "Actions"].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-[10px] uppercase tracking-wider text-text-muted font-semibold">{h}</th>
+                    <th key={h} className="text-left px-4 py-3 text-[10px] uppercase tracking-wider text-ink-muted font-semibold">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -119,20 +119,20 @@ export default function Bookings() {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: i * 0.04 }}
-                      className="border-b border-border last:border-b-0 hover:bg-surface-bright/30 transition-colors"
+                      className="border-b border-line last:border-b-0 hover:bg-paper-warm/30 transition-colors"
                     >
-                      <td className="px-4 py-3 text-text-primary text-sm font-medium">{booking.property?.title || "—"}</td>
+                      <td className="px-4 py-3 text-ink text-sm font-medium">{booking.property?.title || "—"}</td>
                       <td className="px-4 py-3">
-                        <p className="text-text-primary text-sm">{booking.tenant?.name || "—"}</p>
-                        <p className="text-text-muted text-xs">{booking.tenant?.email || ""}</p>
+                        <p className="text-ink text-sm">{booking.tenant?.name || "—"}</p>
+                        <p className="text-ink-muted text-xs">{booking.tenant?.email || ""}</p>
                       </td>
-                      <td className="px-4 py-3 text-text-secondary text-sm">
+                      <td className="px-4 py-3 text-ink-soft text-sm">
                         {booking.checkIn ? new Date(booking.checkIn).toLocaleDateString() : "—"}
                       </td>
-                      <td className="px-4 py-3 text-text-secondary text-sm">
+                      <td className="px-4 py-3 text-ink-soft text-sm">
                         {booking.checkOut ? new Date(booking.checkOut).toLocaleDateString() : "—"}
                       </td>
-                      <td className="px-4 py-3 text-primary text-sm font-semibold">₹{(booking.amount || 0).toLocaleString()}/mo</td>
+                      <td className="px-4 py-3 text-stamp text-sm font-semibold">₹{(booking.amount || 0).toLocaleString()}/mo</td>
                       <td className="px-4 py-3">
                         <Badge variant={sc.variant} dot>{sc.label}</Badge>
                       </td>
@@ -141,13 +141,13 @@ export default function Bookings() {
                           <div className="flex gap-2">
                             <button
                               onClick={() => updateStatus(booking._id, "confirmed")}
-                              className="text-success text-xs font-semibold hover:underline"
+                              className="text-verified text-xs font-semibold hover:underline"
                             >
                               Confirm
                             </button>
                             <button
                               onClick={() => updateStatus(booking._id, "cancelled")}
-                              className="text-danger text-xs font-semibold hover:underline"
+                              className="text-stamp text-xs font-semibold hover:underline"
                             >
                               Reject
                             </button>
@@ -156,7 +156,7 @@ export default function Bookings() {
                         {booking.status === "confirmed" && (
                           <button
                             onClick={() => updateStatus(booking._id, "completed")}
-                            className="text-primary text-xs font-semibold hover:underline"
+                            className="text-stamp text-xs font-semibold hover:underline"
                           >
                             Complete
                           </button>

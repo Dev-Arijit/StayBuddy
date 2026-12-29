@@ -4,7 +4,7 @@ import { Home, Search, Building2 } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background-base to-primary/10 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-felt px-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -12,15 +12,15 @@ export default function NotFound() {
         className="text-center max-w-md"
       >
         <div className="relative inline-block mb-6">
-          <span className="text-8xl md:text-9xl font-extrabold text-primary/10 select-none">404</span>
+          <span className="text-8xl md:text-9xl font-extrabold text-white/10 select-none">404</span>
           <span className="absolute inset-0 flex items-center justify-center">
-            <Building2 className="w-16 h-16 text-primary/40" />
+            <Building2 className="w-16 h-16 text-brass-light/40" />
           </span>
         </div>
-        <h1 className="text-2xl md:text-3xl font-bold text-text-primary tracking-tight mb-3">
+        <h1 className="text-2xl md:text-3xl font-bold font-display text-white tracking-tight mb-3">
           Room Not Found
         </h1>
-        <p className="text-text-secondary text-sm mb-8">
+        <p className="text-white/50 text-sm mb-8">
           The page you&apos;re looking for doesn&apos;t exist or has been moved. Let&apos;s get you back on track.
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">

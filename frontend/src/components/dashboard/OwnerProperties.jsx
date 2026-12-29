@@ -86,10 +86,10 @@ export default function OwnerProperties({ onAddProperty }) {
     return (
       <div className="space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => <div key={i} className="h-20 skeleton rounded-[16px]" />)}
+          {[1, 2, 3, 4].map((i) => <div key={i} className="h-20 skeleton rounded-lg" />)}
         </div>
         <div className="space-y-4">
-          {[1, 2, 3].map((i) => <div key={i} className="h-32 skeleton rounded-[16px]" />)}
+          {[1, 2, 3].map((i) => <div key={i} className="h-32 skeleton rounded-lg" />)}
         </div>
       </div>
     );
@@ -100,8 +100,8 @@ export default function OwnerProperties({ onAddProperty }) {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary tracking-tight">Managed Properties</h1>
-          <p className="text-sm text-text-secondary mt-1">
+          <h1 className="text-2xl font-bold text-ink tracking-tight font-display">Managed Properties</h1>
+          <p className="text-sm text-ink-soft mt-1">
             {properties.length} {properties.length === 1 ? "listing" : "listings"} · {availableCount} available
           </p>
         </div>
@@ -117,13 +117,13 @@ export default function OwnerProperties({ onAddProperty }) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
         {[
           { label: "Total Listings", value: properties.length, icon: Building2 },
-          { label: "Available", value: availableCount, icon: Building2, color: "text-success" },
+          { label: "Available", value: availableCount, icon: Building2, color: "text-verified" },
           { label: "Total Views", value: totalViews, icon: Eye },
-          { label: "Listed Revenue", value: `₹${totalRevenue.toLocaleString()}`, icon: Wallet, color: "text-primary" },
+          { label: "Listed Revenue", value: `₹${totalRevenue.toLocaleString()}`, icon: Wallet, color: "text-stamp" },
         ].map((s) => (
           <Card key={s.label} padding="p-4" hover={false} animate={false}>
-            <p className="text-[10px] font-semibold tracking-[0.12em] text-text-muted uppercase">{s.label}</p>
-            <p className={`text-xl font-bold ${s.color || 'text-text-primary'} mt-1`}>{s.value}</p>
+            <p className="text-[10px] font-semibold tracking-[0.12em] text-ink-muted uppercase">{s.label}</p>
+            <p className={`text-xl font-bold ${s.color || 'text-ink'} mt-1`}>{s.value}</p>
           </Card>
         ))}
       </div>
@@ -145,22 +145,22 @@ export default function OwnerProperties({ onAddProperty }) {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.06, duration: 0.35 }}
-              className="bg-card rounded-[16px] border border-border p-4 flex flex-col md:flex-row gap-4 hover:border-primary/20 transition-colors"
+              className="bg-paper-card rounded-lg border border-line p-4 flex flex-col md:flex-row gap-4 hover:border-brass/20 transition-colors"
             >
               <img
                 src={p.images?.[0] || "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=200&h=150&fit=crop"}
                 alt={p.title}
-                className="w-full md:w-40 h-28 object-cover rounded-[12px] shrink-0"
+                className="w-full md:w-40 h-28 object-cover rounded-md shrink-0"
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2 flex-wrap">
                   <div>
-                    <h3 className="font-semibold text-text-primary">{p.title}</h3>
-                    <p className="text-xs text-text-secondary mt-0.5">{p.location}</p>
+                    <h3 className="font-semibold text-ink">{p.title}</h3>
+                    <p className="text-xs text-ink-soft mt-0.5">{p.location}</p>
                   </div>
-                  <span className="text-primary font-bold text-sm">₹{p.price?.toLocaleString()}/mo</span>
+                  <span className="text-stamp font-bold text-sm">₹{p.price?.toLocaleString()}/mo</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-text-secondary">
+                <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-ink-soft">
                   <span className="flex items-center gap-1">
                     <Eye className="w-3.5 h-3.5" /> {p.views || 0} views
                   </span>
@@ -172,10 +172,10 @@ export default function OwnerProperties({ onAddProperty }) {
                   <button
                     onClick={() => toggleAvailability(p._id)}
                     disabled={togglingId === p._id}
-                    className={`text-xs px-3 py-1.5 rounded-[10px] border font-medium transition-colors ${
+                    className={`text-xs px-3 py-1.5 rounded-md border font-medium transition-colors ${
                       p.available
-                        ? "bg-success/10 text-success border-success/20 hover:bg-danger/10 hover:text-danger hover:border-danger/20"
-                        : "bg-danger/10 text-danger border-danger/20 hover:bg-success/10 hover:text-success hover:border-success/20"
+                        ? "bg-verified/10 text-verified border-verified/20 hover:bg-stamp/10 hover:text-stamp hover:border-stamp/20"
+                        : "bg-stamp/10 text-stamp border-stamp/20 hover:bg-verified/10 hover:text-verified hover:border-verified/20"
                     }`}
                   >
                     {togglingId === p._id ? "..." : p.available ? "✓ Available" : "× Unavailable"}
@@ -188,7 +188,7 @@ export default function OwnerProperties({ onAddProperty }) {
                   </button>
                   <button
                     onClick={() => setDeleteId(p._id)}
-                    className="text-xs py-1.5 px-3 rounded-[10px] border border-danger/20 text-danger bg-danger/5 hover:bg-danger/10 transition-colors flex items-center gap-1"
+                    className="text-xs py-1.5 px-3 rounded-md border border-stamp/20 text-stamp bg-stamp/5 hover:bg-stamp/10 transition-colors flex items-center gap-1"
                   >
                     <Trash2 className="w-3 h-3" /> Delete
                   </button>

@@ -1,42 +1,69 @@
 @import "tailwindcss";
 
 @theme {
-  /* ═══════════ COLOR SYSTEM ═══════════ */
-  --color-primary: #6D28D9;
-  --color-primary-hover: #5B21B6;
-  --color-primary-light: #EDE9FE;
-  --color-secondary: #0EA5E9;
-  --color-success: #10B981;
-  --color-warning: #F59E0B;
-  --color-danger: #EF4444;
+  /* ═══════════ ROOM DIRECTORY COLOR SYSTEM ═══════════ */
+  --color-primary: #C43E2A;
+  --color-primary-hover: #A32E1C;
+  --color-primary-light: #F8E8E5;
+  --color-secondary: #B8943E;
+  --color-success: #2D7A3A;
+  --color-warning: #B8943E;
+  --color-danger: #C43E2A;
 
-  --color-bg: #F8FAFC;
+  --color-bg: #FAF6F0;
   --color-card: #FFFFFF;
-  --color-border: #E5E7EB;
+  --color-border: #D9D0C3;
 
-  --color-text-primary: #111827;
-  --color-text-secondary: #6B7280;
-  --color-text-muted: #9CA3AF;
+  --color-text-primary: #1A1610;
+  --color-text-secondary: #5C5347;
+  --color-text-muted: #8B8177;
 
-  /* Legacy aliases for smooth migration */
-  --color-background-base: #F8FAFC;
+  /* Room Directory extended palette */
+  --color-paper: #FAF6F0;
+  --color-paper-warm: #F5EFE4;
+  --color-paper-card: #FFFFFF;
+  --color-felt: #2C2418;
+  --color-felt-soft: #3D3425;
+  --color-felt-muted: #4A3F30;
+  --color-stamp: #C43E2A;
+  --color-stamp-deep: #A32E1C;
+  --color-stamp-light: #F8E8E5;
+  --color-brass: #B8943E;
+  --color-brass-light: #D4B565;
+  --color-brass-dim: #8A6E2D;
+  --color-verified: #2D7A3A;
+  --color-verified-light: #E8F5E9;
+  --color-ink: #1A1610;
+  --color-ink-soft: #5C5347;
+  --color-ink-muted: #8B8177;
+  --color-line: #D9D0C3;
+  --color-line-dark: #B8AD9E;
+  --color-cork: #6B4C2F;
+  --color-cork-light: #DBC4A4;
+
+  /* Legacy aliases (mapped to new values for compatibility) */
+  --color-background-base: #FAF6F0;
   --color-surface: #FFFFFF;
   --color-surface-container: #FFFFFF;
-  --color-surface-bright: #F3F4F6;
-  --color-surface-lowest: #F9FAFB;
-  --color-outline: #D1D5DB;
-  --color-outline-variant: #E5E7EB;
-  --color-tertiary: #10B981;
-  --color-error: #EF4444;
+  --color-surface-bright: #F0EBE3;
+  --color-surface-lowest: #F5F0E8;
+  --color-surface-hover: #F0EBE3;
+  --color-outline: #B8AD9E;
+  --color-outline-variant: #D9D0C3;
+  --color-tertiary: #2D7A3A;
+  --color-error: #C43E2A;
   --color-on-primary: #FFFFFF;
-  --color-on-surface: #111827;
-  --color-on-surface-variant: #6B7280;
-  --color-on-muted: #9CA3AF;
-  --color-primary-dim: #5B21B6;
-  --color-primary-light-legacy: #F3EFFE;
+  --color-on-surface: #1A1610;
+  --color-on-surface-variant: #5C5347;
+  --color-on-muted: #8B8177;
+  --color-primary-dim: #A32E1C;
+  --color-primary-light-legacy: #F8E8E5;
 
   /* ═══════════ TYPOGRAPHY ═══════════ */
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-heading: "DM Serif Display", Georgia, serif;
+  --font-mono: "IBM Plex Mono", "Courier New", monospace;
 
   /* ═══════════ SPACING (8-point) ═══════════ */
   --spacing-1: 8px;
@@ -48,10 +75,10 @@
   --spacing-8: 64px;
 
   /* ═══════════ BORDER RADIUS ═══════════ */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --radius-full: 9999px;
 }
 
@@ -69,10 +96,6 @@ svg {
 
 @layer base {
   html {
-    /* No global scroll-behavior: smooth — it causes route transitions
-       to animate instead of appearing instantly at top.
-       Smooth scrolling is applied via JS only where intended
-       (back-to-top, anchor links). */
     scrollbar-gutter: stable;
   }
 
@@ -87,37 +110,37 @@ svg {
     overflow-x: hidden;
   }
 
-  /* Offset anchors for sticky navbar (~57px) */
+  /* Offset anchors for sticky navbar */
   [id] {
     scroll-margin-top: 4.5rem;
   }
 
-  /* Accessible focus rings */
+  /* Accessible focus rings — brass accent */
   *:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-brass);
     outline-offset: 2px;
     border-radius: 4px;
   }
 
-  /* Custom scrollbar */
+  /* Custom scrollbar — warm tones */
   ::-webkit-scrollbar {
     width: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: #F3F4F6;
+    background: var(--color-paper-warm);
   }
   ::-webkit-scrollbar-thumb {
-    background: #D1D5DB;
+    background: var(--color-line-dark);
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #9CA3AF;
+    background: var(--color-ink-muted);
   }
 
   /* Select option styling */
   option {
-    background: #FFFFFF;
-    color: #111827;
+    background: var(--color-paper-card);
+    color: var(--color-ink);
   }
 }
 
@@ -144,8 +167,8 @@ svg {
 }
 
 @keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(109, 40, 217, 0); }
-  50% { box-shadow: 0 0 20px 4px rgba(109, 40, 217, 0.08); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(184, 148, 62, 0); }
+  50% { box-shadow: 0 0 20px 4px rgba(184, 148, 62, 0.08); }
 }
 
 @keyframes float {
@@ -214,7 +237,7 @@ svg {
 
 /* ═══════════ SKELETON LOADER ═══════════ */
 .skeleton {
-  background: linear-gradient(90deg, #E5E7EB 25%, #F3F4F6 50%, #E5E7EB 75%);
+  background: linear-gradient(90deg, #E8E0D4 25%, #F0EBE3 50%, #E8E0D4 75%);
   background-size: 800px 100%;
   animation: shimmer 1.5s infinite linear;
   border-radius: 8px;
@@ -225,64 +248,61 @@ svg {
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .card-hover:hover {
-  transform: translateY(-4px);
-  border-color: #D1D5DB;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+  transform: translateY(-3px);
+  border-color: var(--color-line-dark);
+  box-shadow: 0 6px 20px rgba(26, 22, 16, 0.08);
 }
 
 /* ═══════════ STATUS BADGES ═══════════ */
 .badge-available {
-  background: rgba(16, 185, 129, 0.1);
-  color: #10B981;
-  border: 1px solid rgba(16, 185, 129, 0.2);
+  background: rgba(45, 122, 58, 0.1);
+  color: #2D7A3A;
+  border: 1px solid rgba(45, 122, 58, 0.2);
 }
 .badge-occupied {
-  background: rgba(109, 40, 217, 0.1);
-  color: #6D28D9;
-  border: 1px solid rgba(109, 40, 217, 0.2);
+  background: rgba(184, 148, 62, 0.1);
+  color: #8A6E2D;
+  border: 1px solid rgba(184, 148, 62, 0.2);
 }
 .badge-maintenance {
-  background: rgba(239, 68, 68, 0.1);
-  color: #EF4444;
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  background: rgba(196, 62, 42, 0.1);
+  color: #C43E2A;
+  border: 1px solid rgba(196, 62, 42, 0.2);
 }
 .badge-pending {
-  background: rgba(245, 158, 11, 0.1);
-  color: #F59E0B;
-  border: 1px solid rgba(245, 158, 11, 0.2);
+  background: rgba(184, 148, 62, 0.1);
+  color: #B8943E;
+  border: 1px solid rgba(184, 148, 62, 0.2);
 }
 
 /* ═══════════ INPUTS ═══════════ */
 .input-base {
-  background: #FFFFFF;
-  border: 1.5px solid #E5E7EB;
-  color: #111827;
-  padding: 0.625rem 0.75rem;
-  border-radius: 10px;
+  background: var(--color-paper-card);
+  border: 1.5px solid var(--color-line);
+  color: var(--color-ink);
+  padding: 0.625rem 0.875rem;
+  border-radius: 8px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 2px rgba(26, 22, 16, 0.04);
+  font-size: 0.875rem;
 }
 .input-base:focus {
   outline: none;
-  border-color: #6D28D9;
-  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.1);
+  border-color: var(--color-brass);
+  box-shadow: 0 0 0 3px rgba(184, 148, 62, 0.12);
 }
 .input-base::placeholder {
-  color: #9CA3AF;
+  color: var(--color-ink-muted);
 }
 
 /* ═══════════ INPUT-ICON SYSTEM ═══════════ */
-/* Consistent icon-input alignment pattern used across all forms.
-   Icon container must be position:relative.
-   Icons use absolute positioning, inputs get extra padding. */
-
 /* Left-side icon inside input */
 .input-icon-left {
   position: absolute;
-  left: 0.875rem;        /* 14px */
+  left: 0.875rem;
   top: 50%;
   transform: translateY(-50%);
-  width: 1rem;            /* 16px */
+  width: 1rem;
   height: 1rem;
   pointer-events: none;
   flex-shrink: 0;
@@ -291,7 +311,7 @@ svg {
 /* Right-side icon / button inside input */
 .input-icon-right {
   position: absolute;
-  right: 0.875rem;       /* 14px */
+  right: 0.875rem;
   top: 50%;
   transform: translateY(-50%);
   width: 1rem;
@@ -301,64 +321,64 @@ svg {
 
 /* Padding overrides when icons are present */
 .input-has-icon-left {
-  padding-left: 2.75rem !important;  /* 44px — icon(14+16=30) + 14px gap */
+  padding-left: 2.75rem !important;
 }
 .input-has-icon-right {
   padding-right: 2.75rem !important;
 }
 
-/* Legacy alias */
+/* Legacy alias — mapped to new styles */
 .input-obsidian {
-  background: #FFFFFF;
-  border: 1.5px solid #E5E7EB;
-  color: #111827;
-  padding: 0.625rem 0.75rem;
-  border-radius: 10px;
+  background: var(--color-paper-card);
+  border: 1.5px solid var(--color-line);
+  color: var(--color-ink);
+  padding: 0.625rem 0.875rem;
+  border-radius: 8px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 2px rgba(26, 22, 16, 0.04);
 }
 .input-obsidian:focus {
   outline: none;
-  border-color: #6D28D9;
-  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.1);
+  border-color: var(--color-brass);
+  box-shadow: 0 0 0 3px rgba(184, 148, 62, 0.12);
 }
 .input-obsidian::placeholder {
-  color: #9CA3AF;
+  color: var(--color-ink-muted);
 }
 
 .lp-input {
-  background: #fff;
-  border: 1.5px solid #E5E7EB;
-  border-radius: 10px;
+  background: var(--color-paper-card);
+  border: 1.5px solid var(--color-line);
+  border-radius: 8px;
   padding: 0.625rem 1rem;
   font-size: 0.875rem;
-  color: #111827;
+  color: var(--color-ink);
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   width: 100%;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 2px rgba(26, 22, 16, 0.04);
 }
 .lp-input:focus {
-  border-color: #6D28D9;
-  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.1);
+  border-color: var(--color-brass);
+  box-shadow: 0 0 0 3px rgba(184, 148, 62, 0.12);
 }
 .lp-input::placeholder {
-  color: #9CA3AF;
+  color: var(--color-ink-muted);
 }
 
 /* ═══════════ BUTTONS ═══════════ */
 .btn-primary {
-  background: #6D28D9;
+  background: var(--color-stamp);
   color: #FFFFFF;
   font-weight: 600;
   padding: 0.625rem 1.25rem;
-  border-radius: 12px;
+  border-radius: 8px;
   transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
 .btn-primary:hover {
-  background: #5B21B6;
+  background: var(--color-stamp-deep);
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.25);
+  box-shadow: 0 4px 14px rgba(196, 62, 42, 0.2);
 }
 .btn-primary:active {
   transform: translateY(0);
@@ -366,64 +386,66 @@ svg {
 
 .btn-secondary {
   background: transparent;
-  color: #6B7280;
-  border: 1.5px solid #E5E7EB;
+  color: var(--color-ink-soft);
+  border: 1.5px solid var(--color-line);
   padding: 0.625rem 1.25rem;
-  border-radius: 12px;
+  border-radius: 8px;
   transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
 }
 .btn-secondary:hover {
-  border-color: #6D28D9;
-  color: #6D28D9;
-  background: rgba(109, 40, 217, 0.04);
+  border-color: var(--color-brass);
+  color: var(--color-brass-dim);
+  background: rgba(184, 148, 62, 0.04);
 }
 
-/* ═══════════ GLASSMORPHISM NAV ═══════════ */
+/* ═══════════ DIRECTORY NAVIGATION ═══════════ */
 .glass-nav {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--color-felt);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* ═══════════ LP COMPONENTS ═══════════ */
 .lp-badge {
   display: inline-block;
-  background: rgba(109, 40, 217, 0.08);
-  color: #6D28D9;
+  background: rgba(184, 148, 62, 0.1);
+  color: var(--color-brass-dim);
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 0.3rem 0.75rem;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 
 .lp-card {
-  background: #fff;
-  border-radius: 14px;
+  background: var(--color-paper-card);
+  border-radius: 12px;
   overflow: hidden;
-  border: 1px solid #E5E7EB;
+  border: 1px solid var(--color-line);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 .lp-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0,0,0,0.08);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(26, 22, 16, 0.08);
 }
 
-/* Step circle */
+/* Step circle — brass numbered */
 .step-circle {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: #6D28D9;
-  color: #fff;
+  background: var(--color-felt);
+  color: var(--color-brass-light);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem;
-  font-weight: 800;
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 600;
   margin: 0 auto 0.625rem;
-  box-shadow: 0 4px 20px rgba(109, 40, 217, 0.2);
+  border: 2px solid var(--color-brass);
+  box-shadow: 0 2px 8px rgba(26, 22, 16, 0.15);
 }
 
 /* Feature icon circle */
@@ -431,14 +453,14 @@ svg {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(255,255,255,0.15);
+  background: rgba(184, 148, 62, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-/* Amenity tag */
+/* Amenity tag — directory style */
 .amenity-tag {
   display: inline-block;
   font-size: 0.65rem;
@@ -446,46 +468,74 @@ svg {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 0.2rem 0.5rem;
-  border-radius: 6px;
-  background: #F3F4F6;
-  color: #6B7280;
-  border: 1px solid #E5E7EB;
+  border-radius: 4px;
+  background: var(--color-paper-warm);
+  color: var(--color-ink-soft);
+  border: 1px solid var(--color-line);
 }
 
 /* Footer */
 .lp-footer {
-  font-family: "Inter", sans-serif;
+  font-family: var(--font-sans);
 }
 .lp-footer a {
   transition: color 0.2s ease;
 }
 .lp-footer a:hover {
-  color: #7C3AED;
+  color: var(--color-brass);
+}
+
+/* ═══════════ VERIFIED STAMP ═══════════ */
+.verified-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--color-stamp);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.6rem;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+/* ═══════════ DIRECTORY TYPOGRAPHY HELPERS ═══════════ */
+.font-display {
+  font-family: var(--font-display);
+}
+.font-heading {
+  font-family: var(--font-heading);
+}
+.font-mono {
+  font-family: var(--font-mono);
 }
 
 /* ═══════════ RECHARTS OVERRIDES ═══════════ */
 .recharts-default-tooltip {
-  background: #FFFFFF !important;
-  border: 1px solid #E5E7EB !important;
-  border-radius: 12px !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+  background: var(--color-paper-card) !important;
+  border: 1px solid var(--color-line) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 16px rgba(26, 22, 16, 0.08) !important;
   padding: 12px 16px !important;
 }
 
 .recharts-tooltip-label {
-  color: #111827 !important;
+  color: var(--color-ink) !important;
   font-weight: 600 !important;
   font-size: 13px !important;
 }
 
 .recharts-tooltip-item {
-  color: #6B7280 !important;
+  color: var(--color-ink-soft) !important;
   font-size: 12px !important;
 }
 
 .recharts-cartesian-grid-horizontal line,
 .recharts-cartesian-grid-vertical line {
-  stroke: #F3F4F6;
+  stroke: var(--color-paper-warm);
 }
 
 /* ═══════════ REDUCED MOTION ═══════════ */

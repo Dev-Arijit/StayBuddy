@@ -23,7 +23,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-felt/60 backdrop-blur-sm"
             onClick={onClose}
           />
 
@@ -33,15 +33,15 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
-            className={`relative bg-card rounded-[16px] border border-border shadow-xl ${maxWidth} w-full max-h-[90vh] overflow-y-auto`}
+            className={`relative bg-paper-card rounded-lg border border-line shadow-xl ${maxWidth} w-full max-h-[90vh] overflow-y-auto`}
           >
             {/* Header */}
             {title && (
-              <div className="flex items-center justify-between p-5 border-b border-border sticky top-0 bg-card z-10 rounded-t-[16px]">
-                <h2 className="text-lg font-semibold text-text-primary tracking-tight">{title}</h2>
+              <div className="flex items-center justify-between p-5 border-b border-line sticky top-0 bg-paper-card z-10 rounded-t-lg">
+                <h2 className="text-lg font-semibold text-ink tracking-tight">{title}</h2>
                 <button
                   onClick={onClose}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:bg-surface-bright hover:text-text-primary transition-colors"
+                  className="w-8 h-8 rounded-md flex items-center justify-center text-ink-muted hover:bg-paper-warm hover:text-ink transition-colors"
                   aria-label="Close modal"
                 >
                   <X className="w-4 h-4" />
@@ -59,4 +59,3 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
     </AnimatePresence>
   );
 }
-

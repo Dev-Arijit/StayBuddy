@@ -67,17 +67,17 @@ export default function Table({
         </div>
       )}
 
-      <div className="bg-card rounded-[16px] border border-border overflow-hidden">
+      <div className="bg-paper-card rounded-lg border border-line overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-border">
+              <tr className="border-b border-line">
                 {columns.map((col) => (
                   <th
                     key={col.header}
                     onClick={() => col.sortable !== false && handleSort(col.accessor)}
-                    className={`text-left px-4 py-3 text-[10px] uppercase tracking-wider text-text-muted font-medium ${
-                      col.sortable !== false ? "cursor-pointer select-none hover:text-text-primary" : ""
+                    className={`text-left px-4 py-3 text-[10px] uppercase tracking-wider text-ink-muted font-medium ${
+                      col.sortable !== false ? "cursor-pointer select-none hover:text-ink" : ""
                     }`}
                   >
                     <span className="flex items-center gap-1">
@@ -98,15 +98,15 @@ export default function Table({
               {paginated.length === 0 ? (
                 <tr>
                   <td colSpan={columns.length} className="p-6 text-center">
-                    {EmptyIcon && <EmptyIcon className="w-8 h-8 text-text-muted mx-auto mb-2" />}
-                    <p className="text-sm text-text-secondary">{emptyMessage}</p>
+                    {EmptyIcon && <EmptyIcon className="w-8 h-8 text-ink-muted mx-auto mb-2" />}
+                    <p className="text-sm text-ink-soft">{emptyMessage}</p>
                   </td>
                 </tr>
               ) : (
                 paginated.map((row, idx) => (
                   <tr
                     key={row._id || row.id || idx}
-                    className="border-b border-border last:border-b-0 hover:bg-surface-hover transition-colors"
+                    className="border-b border-line last:border-b-0 hover:bg-paper-warm transition-colors"
                   >
                     {columns.map((col) => (
                       <td key={col.header} className="px-4 py-3 text-sm">
@@ -123,7 +123,7 @@ export default function Table({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between mt-4 text-sm text-text-secondary">
+        <div className="flex items-center justify-between mt-4 text-sm text-ink-soft">
           <span>
             Showing {(page - 1) * pageSize + 1}–
             {Math.min(page * pageSize, sorted.length)} of {sorted.length}
@@ -132,7 +132,7 @@ export default function Table({
             <button
               onClick={() => setPage(Math.max(1, page - 1))}
               disabled={page === 1}
-              className="w-8 h-8 rounded-lg border border-border flex items-center justify-center hover:border-primary hover:text-primary transition-colors disabled:opacity-30"
+              className="w-8 h-8 rounded-lg border border-line flex items-center justify-center hover:border-brass hover:text-stamp transition-colors disabled:opacity-30"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -153,8 +153,8 @@ export default function Table({
                   onClick={() => setPage(p)}
                   className={`w-8 h-8 rounded-lg text-xs font-medium transition-colors ${
                     page === p
-                      ? "bg-primary text-white"
-                      : "border border-border hover:border-primary hover:text-primary"
+                      ? "bg-stamp text-white"
+                      : "border border-line hover:border-brass hover:text-stamp"
                   }`}
                 >
                   {p}
@@ -164,7 +164,7 @@ export default function Table({
             <button
               onClick={() => setPage(Math.min(totalPages, page + 1))}
               disabled={page === totalPages}
-              className="w-8 h-8 rounded-lg border border-border flex items-center justify-center hover:border-primary hover:text-primary transition-colors disabled:opacity-30"
+              className="w-8 h-8 rounded-lg border border-line flex items-center justify-center hover:border-brass hover:text-stamp transition-colors disabled:opacity-30"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

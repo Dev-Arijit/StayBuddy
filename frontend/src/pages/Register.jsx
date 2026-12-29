@@ -48,7 +48,7 @@ function Register() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background-base to-primary/10 px-4 py-8">
+    <div className="min-h-screen flex items-center justify-center bg-felt px-4 py-8">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -57,10 +57,10 @@ function Register() {
       >
         {/* Brand */}
         <div className="text-center mb-8">
-          <Link to="/" className="text-2xl font-bold text-primary tracking-tight hover:opacity-80 transition-opacity">
-            StayBuddy
+          <Link to="/" className="text-2xl font-bold text-white tracking-tight hover:opacity-80 transition-opacity font-heading">
+            Stay<span className="text-brass-light">Buddy</span>
           </Link>
-          <p className="text-sm text-text-secondary mt-1">Create your account to get started</p>
+          <p className="text-sm text-white/50 mt-1">Create your account to get started</p>
         </div>
 
         <motion.form
@@ -68,13 +68,13 @@ function Register() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1, duration: 0.4 }}
           onSubmit={handleSubmit}
-          className="bg-white p-8 rounded-[16px] border border-border space-y-5 shadow-md"
+          className="bg-paper-card p-8 rounded-lg border border-line space-y-5 shadow-xl"
         >
-          <h1 className="text-xl font-bold text-text-primary tracking-tight text-center">Create Account</h1>
+          <h1 className="text-xl font-bold text-ink tracking-tight text-center font-display">Create Account</h1>
 
           {/* Role Selector */}
           <div>
-            <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-2">
+            <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-2 font-medium">
               I am a...
             </label>
             <div className="grid grid-cols-2 gap-3">
@@ -91,10 +91,10 @@ function Register() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => setForm({ ...form, role: opt.value })}
-                    className={`flex flex-col items-center gap-2 p-4 rounded-[16px] border-2 text-center transition-all ${
+                    className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 text-center transition-all ${
                       form.role === opt.value
-                        ? "border-primary bg-primary/5 text-primary"
-                        : "border-border text-text-secondary hover:border-primary/40"
+                        ? "border-brass bg-brass/5 text-brass-dim"
+                        : "border-line text-ink-soft hover:border-brass/40"
                     }`}
                   >
                     <Icon size={24} />
@@ -111,11 +111,11 @@ function Register() {
           {/* Name & Phone */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">
+              <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5 font-medium">
                 Full Name
               </label>
               <div className="relative">
-                <User size={16} className="input-icon-left text-text-muted" />
+                <User size={16} className="input-icon-left text-ink-muted" />
                 <input
                   id="register-name"
                   name="name"
@@ -129,11 +129,11 @@ function Register() {
               </div>
             </div>
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">
+              <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5 font-medium">
                 Phone (optional)
               </label>
               <div className="relative">
-                <Phone size={16} className="input-icon-left text-text-muted" />
+                <Phone size={16} className="input-icon-left text-ink-muted" />
                 <input
                   id="register-phone"
                   name="phone"
@@ -149,11 +149,11 @@ function Register() {
 
           {/* Email */}
           <div>
-            <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">
+            <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5 font-medium">
               Email Address
             </label>
             <div className="relative">
-              <Mail size={16} className="input-icon-left text-text-muted" />
+              <Mail size={16} className="input-icon-left text-ink-muted" />
               <input
                 id="register-email"
                 name="email"
@@ -174,11 +174,11 @@ function Register() {
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
             >
-              <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">
+              <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5 font-medium">
                 College / University (optional)
               </label>
               <div className="relative">
-                <GraduationCap size={16} className="input-icon-left text-text-muted" />
+                <GraduationCap size={16} className="input-icon-left text-ink-muted" />
                 <input
                   id="register-college"
                   name="college"
@@ -194,11 +194,11 @@ function Register() {
 
           {/* Password */}
           <div>
-            <label className="text-[10px] uppercase tracking-wider text-text-muted block mb-1.5">
+            <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5 font-medium">
               Password
             </label>
             <div className="relative">
-              <Lock size={16} className="input-icon-left text-text-muted" />
+              <Lock size={16} className="input-icon-left text-ink-muted" />
               <input
                 id="register-password"
                 name="password"
@@ -213,7 +213,7 @@ function Register() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="input-icon-right text-text-muted hover:text-text-primary transition-colors"
+                className="input-icon-right text-ink-muted hover:text-ink transition-colors"
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
@@ -238,9 +238,9 @@ function Register() {
             )}
           </motion.button>
 
-          <p className="text-center text-sm text-text-secondary">
+          <p className="text-center text-sm text-ink-soft">
             Already have an account?{" "}
-            <Link to="/login" className="text-primary hover:underline font-medium">
+            <Link to="/login" className="text-stamp hover:underline font-medium">
               Sign in
             </Link>
           </p>

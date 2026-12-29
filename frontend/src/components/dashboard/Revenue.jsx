@@ -73,26 +73,26 @@ export default function Revenue() {
     <div>
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-5">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary tracking-tight">Revenue</h1>
-          <p className="text-sm text-text-secondary mt-1">Track your earnings from confirmed bookings.</p>
+          <h1 className="text-2xl font-bold text-ink tracking-tight font-display">Revenue</h1>
+          <p className="text-sm text-ink-soft mt-1">Track your earnings from confirmed bookings.</p>
         </div>
       </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
-        <StatCard label="Total Earned" value={`₹${totalRevenue.toLocaleString()}`} icon={Wallet} iconColor="text-primary" iconBg="bg-primary/10" change={18} changeLabel="vs last month" index={0} />
-        <StatCard label="Pending Revenue" value={`₹${pendingRevenue.toLocaleString()}`} icon={Clock} iconColor="text-warning" iconBg="bg-warning/10" changeLabel="Awaiting confirmation" index={1} />
-        <StatCard label="Confirmed Bookings" value={confirmedBookings.length} icon={CheckCircle} iconColor="text-success" iconBg="bg-success/10" change={12} changeLabel="Active revenue sources" index={2} />
+        <StatCard label="Total Earned" value={`₹${totalRevenue.toLocaleString()}`} icon={Wallet} iconColor="text-stamp" iconBg="bg-stamp/10" change={18} changeLabel="vs last month" index={0} />
+        <StatCard label="Pending Revenue" value={`₹${pendingRevenue.toLocaleString()}`} icon={Clock} iconColor="text-brass" iconBg="bg-brass/10" changeLabel="Awaiting confirmation" index={1} />
+        <StatCard label="Confirmed Bookings" value={confirmedBookings.length} icon={CheckCircle} iconColor="text-verified" iconBg="bg-verified/10" change={12} changeLabel="Active revenue sources" index={2} />
       </div>
 
       {/* Revenue Area Chart */}
       <Card className="mb-4" hover={false}>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-lg font-semibold text-text-primary tracking-tight">Revenue Trend</h2>
-            <p className="text-xs text-text-muted mt-0.5">Monthly breakdown</p>
+            <h2 className="text-lg font-semibold text-ink tracking-tight">Revenue Trend</h2>
+            <p className="text-xs text-ink-muted mt-0.5">Monthly breakdown</p>
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-success font-semibold bg-success/10 px-3 py-1.5 rounded-[8px]">
+          <div className="flex items-center gap-1.5 text-xs text-verified font-semibold bg-verified/10 px-3 py-1.5 rounded-[8px]">
             <TrendingUp className="w-3.5 h-3.5" />
             +18% growth
           </div>
@@ -101,27 +101,27 @@ export default function Revenue() {
           <AreaChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
             <defs>
               <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#6D28D9" stopOpacity={0.2} />
-                <stop offset="100%" stopColor="#6D28D9" stopOpacity={0} />
+                <stop offset="0%" stopColor="#B8943E" stopOpacity={0.2} />
+                <stop offset="100%" stopColor="#B8943E" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" vertical={false} />
-            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} dy={8} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} tickFormatter={formatCurrency} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#E8E0D4" vertical={false} />
+            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#8B8177' }} dy={8} />
+            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#8B8177' }} tickFormatter={formatCurrency} />
             <Tooltip formatter={(value) => [`₹${value.toLocaleString()}`, 'Revenue']} />
-            <Area type="monotone" dataKey="revenue" stroke="#6D28D9" strokeWidth={2.5} fill="url(#revGrad)" dot={{ r: 4, fill: '#6D28D9', strokeWidth: 2, stroke: '#FFF' }} activeDot={{ r: 6 }} />
+            <Area type="monotone" dataKey="revenue" stroke="#B8943E" strokeWidth={2.5} fill="url(#revGrad)" dot={{ r: 4, fill: '#B8943E', strokeWidth: 2, stroke: '#FFF' }} activeDot={{ r: 6 }} />
           </AreaChart>
         </ResponsiveContainer>
       </Card>
 
       {/* Bookings Bar Chart */}
       <Card className="mb-4" hover={false}>
-        <h2 className="text-lg font-semibold text-text-primary tracking-tight mb-4">Monthly Bookings</h2>
+        <h2 className="text-lg font-semibold text-ink tracking-tight mb-4">Monthly Bookings</h2>
         <ResponsiveContainer width="100%" height={200}>
           <BarChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" vertical={false} />
-            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} dy={8} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#E8E0D4" vertical={false} />
+            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#8B8177' }} dy={8} />
+            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#8B8177' }} />
             <Tooltip />
             <Bar dataKey="bookings" fill="#0EA5E9" radius={[6, 6, 0, 0]} barSize={32} />
           </BarChart>
@@ -130,13 +130,13 @@ export default function Revenue() {
 
       {/* Recent Transactions */}
       <Card hover={false} padding="p-0">
-        <div className="p-5 border-b border-border">
-          <h2 className="text-lg font-semibold text-text-primary tracking-tight">Recent Transactions</h2>
+        <div className="p-5 border-b border-line">
+          <h2 className="text-lg font-semibold text-ink tracking-tight">Recent Transactions</h2>
         </div>
         {confirmedBookings.length === 0 ? (
           <div className="p-12 text-center">
-            <Wallet className="w-10 h-10 text-text-muted mx-auto mb-3" />
-            <p className="text-sm text-text-secondary">No confirmed bookings yet.</p>
+            <Wallet className="w-10 h-10 text-ink-muted mx-auto mb-3" />
+            <p className="text-sm text-ink-soft">No confirmed bookings yet.</p>
           </div>
         ) : (
           <div className="divide-y divide-border">
@@ -146,18 +146,18 @@ export default function Revenue() {
                 initial={{ opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: i * 0.05, duration: 0.3 }}
-                className="flex items-center gap-4 p-4 hover:bg-surface-bright/50 transition-colors"
+                className="flex items-center gap-4 p-4 hover:bg-paper-warm/50 transition-colors"
               >
-                <div className="w-10 h-10 bg-success/10 rounded-full flex items-center justify-center shrink-0">
-                  <CheckCircle className="w-4 h-4 text-success" />
+                <div className="w-10 h-10 bg-verified/10 rounded-full flex items-center justify-center shrink-0">
+                  <CheckCircle className="w-4 h-4 text-verified" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-text-primary truncate">{b.property?.title || "Property"}</p>
-                  <p className="text-xs text-text-muted">{b.tenant?.name} · {new Date(b.createdAt).toLocaleDateString("en-IN")}</p>
+                  <p className="text-sm font-medium text-ink truncate">{b.property?.title || "Property"}</p>
+                  <p className="text-xs text-ink-muted">{b.tenant?.name} · {new Date(b.createdAt).toLocaleDateString("en-IN")}</p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-sm font-bold text-success">+₹{(b.amount || 0).toLocaleString()}</p>
-                  <p className="text-xs text-text-muted capitalize">{b.status}</p>
+                  <p className="text-sm font-bold text-verified">+₹{(b.amount || 0).toLocaleString()}</p>
+                  <p className="text-xs text-ink-muted capitalize">{b.status}</p>
                 </div>
               </motion.div>
             ))}
