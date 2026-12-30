@@ -1,137 +1,97 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import API from "../services/api";
+import { Link, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { useToast } from "../context/ToastContext";
-import { motion } from "framer-motion";
-import { Mail, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
-
-function Login() {
-  const { login } = useAuth();
-  const toast = useToast();
-  const navigate = useNavigate();
-  const [form, setForm] = useState({ email: "", password: "" });
-  const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      const res = await API.post("/auth/login", form);
-      if (res.data.success) {
-        const { token, user } = res.data.data;
-        login(user, token);
-        toast.success(`Welcome back, ${user.name}!`);
-        navigate("/dashboard");
-      } else {
-        toast.error(res.data.message || "Login failed");
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Login failed. Please try again.");
-    }
-    setLoading(false);
-  };
-
+import API from "../services/api";
+import { errorText } from "../services/data";
+import { Button, Field } from "../components/ui/Controls";
+export function AuthLayout({ children }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-felt px-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="w-full max-w-md"
-      >
-        {/* Brand */}
-        <div className="text-center mb-8">
-          <Link to="/" className="text-2xl font-bold text-white tracking-tight hover:opacity-80 transition-opacity font-heading">
-            Stay<span className="text-brass-light">Buddy</span>
-          </Link>
-          <p className="text-sm text-white/50 mt-1">Your Perfect Stay Awaits</p>
-        </div>
-
-        <motion.form
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.4 }}
-          onSubmit={handleSubmit}
-          className="bg-paper-card p-8 rounded-lg border border-line space-y-5 shadow-xl"
-        >
-          <div className="text-center mb-2">
-            <h1 className="text-xl font-bold text-ink tracking-tight font-display">Welcome Back</h1>
-            <p className="text-sm text-ink-soft mt-1">Sign in to your account</p>
-          </div>
-
-          <div>
-            <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5 font-medium">
-              Email Address
-            </label>
-            <div className="relative">
-              <Mail size={16} className="input-icon-left text-ink-muted" />
-              <input
-                id="login-email"
-                type="email"
-                placeholder="you@university.edu"
-                required
-                className="input-base w-full text-sm input-has-icon-left"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1.5 font-medium">
-              Password
-            </label>
-            <div className="relative">
-              <Lock size={16} className="input-icon-left text-ink-muted" />
-              <input
-                id="login-password"
-                type={showPassword ? "text" : "password"}
-                placeholder="••••••••"
-                required
-                className="input-base w-full text-sm input-has-icon-left input-has-icon-right"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="input-icon-right text-ink-muted hover:text-ink transition-colors"
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-          </div>
-
-          <motion.button
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.98 }}
-            id="login-submit"
-            type="submit"
-            disabled={loading}
-            className="btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
-          >
-            {loading ? (
-              <>
-                <Loader2 size={16} className="animate-spin" />
-                Signing in...
-              </>
-            ) : (
-              "Sign In"
-            )}
-          </motion.button>
-
-          <p className="text-center text-sm text-ink-soft">
-            Don&apos;t have an account?{" "}
-            <Link to="/register" className="text-stamp hover:underline font-medium">
-              Create one
-            </Link>
-          </p>
-        </motion.form>
-      </motion.div>
+    <div className="auth">
+      <div className="authImage" />
+      <section className="stack">{children}</section>
     </div>
   );
 }
-
-export default Login;
+export default function Login({ role }) {
+  const { login, user } = useAuth(),
+    { state } = useLocation();
+  const [busy, set] = useState(false),
+    [error, fail] = useState("");
+  const destination =
+    state?.from || (role && busy ? "/" + role + "/profile/setup" : "/" + user?.role);
+  if (user) return <Navigate to={destination} replace />;
+  async function submit(e) {
+    e.preventDefault();
+    const { name, email, password, confirm, phone, college } = Object.fromEntries(
+      new FormData(e.target),
+    );
+    if (role && password !== confirm) return fail("The passwords don’t match.");
+    set(true);
+    try {
+      const { data } = await API.post(role ? "/auth/register" : "/auth/login", {
+        name: name?.trim(),
+        email: email.trim(),
+        password,
+        phone,
+        college,
+        role,
+      });
+      login(data.data.user, data.data.token);
+    } catch (e) {
+      fail(errorText(e));
+      set(false);
+    }
+  }
+  return (
+    <AuthLayout>
+      <h1>{role ? "Create " + role + " account" : "Welcome back"}</h1>
+      <p>
+        {role ? "Already registered? " : "New to StayBuddy? "}
+        <Link className="link" to={role ? "/login" : "/signup"} state={state}>
+          {role ? "Log in" : "Sign up"}
+        </Link>
+      </p>
+      <form className="stack" onSubmit={submit}>
+        {role && (
+          <Field label="Full name" name="name" pattern=".*\S.*" required autoComplete="name" />
+        )}
+        <Field label="Email address" type="email" name="email" required autoComplete="email" />
+        {role && (
+          <div className="split">
+            <Field label="Phone (optional)" name="phone" type="tel" autoComplete="tel" />
+            {role === "student" && <Field label="College (optional)" name="college" />}
+          </div>
+        )}
+        <Field
+          label="Password"
+          name="password"
+          type="password"
+          minLength={role ? 6 : undefined}
+          placeholder={role ? "At least 6 characters" : ""}
+          required
+          autoComplete={role ? "new-password" : "current-password"}
+        />
+        {role ? (
+          <Field
+            label="Confirm password"
+            name="confirm"
+            type="password"
+            required
+            autoComplete="new-password"
+          />
+        ) : (
+          <Link className="link" to="/forgot-password">
+            Forgot password?
+          </Link>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <Button busy={busy}>{role ? "Create account" : "Log in"}</Button>
+        {role && (
+          <Link className="link" to="/signup" state={state}>
+            Change role
+          </Link>
+        )}
+      </form>
+    </AuthLayout>
+  );
+}

@@ -1,7 +1,8 @@
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: "http://localhost:5000/api",
+  timeout: 30000,
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
 });
 
 // Auto-attach token to every request
@@ -13,23 +14,25 @@ API.interceptors.request.use(
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
-// Auto-handle 401 — only clear token and redirect if user had a stored token (stale/expired session)
+// Ignore late 401s from earlier sessions. Routing belongs to the protected page.
 API.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      const hadToken = !!localStorage.getItem("token");
+    const token = localStorage.getItem("token");
+    if (
+      token &&
+      error.response?.status === 401 &&
+      error.config?.headers.Authorization === "Bearer " + token &&
+      !["/auth/login", "/auth/register"].includes(error.config.url)
+    ) {
       localStorage.removeItem("token");
-      // Only force-redirect if user was previously authenticated (expired/invalid token)
-      if (hadToken) {
-        window.location.href = "/login";
-      }
+      window.dispatchEvent(new Event("session-expired"));
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 export default API;

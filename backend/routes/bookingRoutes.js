@@ -18,7 +18,8 @@ router.get("/owner/stats", authMiddleware.protect, bookingController.getOwnerSta
 // Owner updates booking status (confirm/complete/cancel)
 router.put("/:id/status", authMiddleware.protect, bookingController.updateBookingStatus);
 
-// Student cancels a booking
+router.delete("/:id/history", authMiddleware.protect, bookingController.hideBooking);
+// Student withdrawal or owner cancellation decision
 router.put("/:id/cancel", authMiddleware.protect, bookingController.cancelBooking);
 
 module.exports = router;

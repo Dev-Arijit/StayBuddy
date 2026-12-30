@@ -26,11 +26,22 @@ app.use(
       callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
-  })
+  }),
 );
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
+const rates = new Map();
+setInterval(() => rates.clear(), 60000).unref();
+app.use("/api", (req, res, next) => {
+  if (req.method !== "POST") return next();
+  const key = req.ip + req.path.split("/")[1];
+  const n = (rates.get(key) || 0) + 1;
+  rates.set(key, n);
+  if (n > 60) return res.status(429).json({ message: "Too many requests. Retry in a minute." });
+  next();
+});
+app.use("/api/community", require("./community"));
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/properties", propertyRoutes);
@@ -53,7 +64,10 @@ app.use((req, res) => {
 
 // -------- GLOBAL ERROR HANDLER --------
 app.use((err, req, res, next) => {
-  console.error("Unhandled error:", err.stack || err.message);
+  if (err.status || err.name === "CastError" || err.name === "ValidationError" || err.code === 11000)
+    return res
+      .status(err.status || 400)
+      .json({ success: false, message: err.status ? err.message : "Check request details." });
 
   if (err.code === "LIMIT_FILE_SIZE") {
     return res.status(400).json({ success: false, message: "File too large. Maximum size is 5MB." });

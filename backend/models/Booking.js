@@ -31,9 +31,39 @@ const bookingSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "confirmed", "completed", "cancelled"],
+      enum: ["pending", "confirmed", "completed", "rejected", "cancelled"],
       default: "pending",
     },
+    roomKey: String,
+    roomName: String,
+    mode: String,
+    reserved: Number,
+    deposit: { type: Number, min: 0, default: 0 },
+    title: String,
+    preference: String,
+    hiddenByStudentAt: Date,
+    cancellation: {
+      type: String,
+      enum: ["none", "pending", "approved", "rejected", "withdrawn"],
+      default: "none",
+    },
+    requests: [
+      { reason: String, requestedAt: Date, status: String, processedAt: Date, response: String },
+    ],
+    cancelledBy: String,
+    cancelledAt: Date,
+    reason: String,
+    conflicts: {
+      type: [
+        {
+          recipient: mongoose.Schema.Types.ObjectId,
+          booking: mongoose.Schema.Types.ObjectId,
+          at: Date,
+        },
+      ],
+      select: false,
+    },
+    events: [{ status: String, at: Date, recipient: mongoose.Schema.Types.ObjectId }],
     message: {
       type: String,
     },
@@ -46,7 +76,14 @@ const bookingSchema = new mongoose.Schema(
       default: "unpaid",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
+bookingSchema.index({ owner: 1, cancellation: 1, status: 1 });
+bookingSchema.index({ tenant: 1, hiddenByStudentAt: 1, createdAt: -1 });
+bookingSchema.index({ "events.recipient": 1 });
+bookingSchema.index({ "conflicts.recipient": 1 });
+bookingSchema.index({ property: 1, status: 1, checkOut: 1 });
+bookingSchema.index({ tenant: 1, createdAt: -1 });
+bookingSchema.index({ owner: 1, createdAt: -1 });
 module.exports = mongoose.model("Booking", bookingSchema);

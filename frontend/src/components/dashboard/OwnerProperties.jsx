@@ -1,220 +1,123 @@
-import { useEffect, useState } from "react";
-import PropertyCard from "../PropertyCard";
-import ConfirmModal from "./ConfirmModal";
-import EditPropertyModal from "./EditPropertyModal";
+import { useState } from "react";
+import { useSearchParams, Link } from "react-router-dom";
+import { Plus, Trash2 } from "lucide-react";
+import { useData, errorText } from "../../services/data";
 import API from "../../services/api";
 import { useToast } from "../../context/ToastContext";
-import EmptyState from "../ui/EmptyState";
-import Card from "../ui/Card";
-import { CardSkeleton } from "../ui/Skeleton";
-import { Plus, Building2, Eye, Phone, Wallet, Edit3, Trash2 } from "lucide-react";
-import { motion } from "framer-motion";
-
-export default function OwnerProperties({ onAddProperty }) {
-  const [properties, setProperties] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [deleteId, setDeleteId] = useState(null);
-  const [editingProperty, setEditingProperty] = useState(null);
-  const [togglingId, setTogglingId] = useState(null);
-  const toast = useToast();
-
-  const fetchProperties = async () => {
+import { Button, Heading, Result, Empty, Status } from "../ui/Controls";
+import Modal from "../ui/Modal";
+import RoomAvailability from "../RoomAvailability";
+import { Photo } from "../PropertyCard";
+export default function OwnerProperties() {
+  const rooms = useData("/properties/owner/me"),
+    toast = useToast(),
+    [params, set] = useSearchParams();
+  const [q, change] = useState(""),
+    [target, ask] = useState(),
+    [busy, loading] = useState(false);
+  const status = params.get("status") || "";
+  async function update(id, remove) {
+    loading(true);
     try {
-      const res = await API.get("/properties/owner/me");
-      if (res.data.success) setProperties(res.data.data);
-    } catch (err) {
-      console.error(err);
+      if (remove) await API.delete("/properties/" + id);
+      else await API.patch("/properties/" + id + "/availability");
+      toast.success(remove ? "Property archived" : "Availability updated");
+      rooms.retry();
+      ask(null);
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      loading(false);
     }
-    setLoading(false);
-  };
-
-  useEffect(() => { fetchProperties(); }, []);
-
-  const confirmDelete = async () => {
-    try {
-      const res = await API.delete(`/properties/${deleteId}`);
-      if (res.data.success) {
-        setProperties((prev) => prev.filter((p) => p._id !== deleteId));
-        toast.success("Property deleted successfully");
-      }
-    } catch {
-      toast.error("Failed to delete property");
-    }
-    setDeleteId(null);
-  };
-
-  const toggleAvailability = async (propertyId) => {
-    setTogglingId(propertyId);
-    try {
-      const res = await API.patch(`/properties/${propertyId}/availability`);
-      if (res.data.success) {
-        setProperties((prev) =>
-          prev.map((p) =>
-            p._id === propertyId ? { ...p, available: res.data.data.available } : p
-          )
-        );
-        toast.success(`Property marked as ${res.data.data.available ? "available" : "unavailable"}`);
-      }
-    } catch {
-      toast.error("Failed to toggle availability");
-    }
-    setTogglingId(null);
-  };
-
-  const saveEdit = async (formData) => {
-    try {
-      const res = await API.put(`/properties/${editingProperty._id}`, formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      if (res.data.success) {
-        setProperties((prev) =>
-          prev.map((p) => (p._id === editingProperty._id ? res.data.data : p))
-        );
-        setEditingProperty(null);
-        toast.success("Property updated successfully");
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to update property");
-    }
-  };
-
-  const totalRevenue = properties.reduce((s, p) => s + (p.price || 0), 0);
-  const totalViews = properties.reduce((s, p) => s + (p.views || 0), 0);
-  const availableCount = properties.filter((p) => p.available).length;
-
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => <div key={i} className="h-20 skeleton rounded-lg" />)}
-        </div>
-        <div className="space-y-4">
-          {[1, 2, 3].map((i) => <div key={i} className="h-32 skeleton rounded-lg" />)}
-        </div>
-      </div>
-    );
   }
-
   return (
-    <div>
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-ink tracking-tight font-display">Managed Properties</h1>
-          <p className="text-sm text-ink-soft mt-1">
-            {properties.length} {properties.length === 1 ? "listing" : "listings"} · {availableCount} available
-          </p>
-        </div>
-        {onAddProperty && (
-          <button onClick={onAddProperty} className="btn-primary text-xs flex items-center gap-1.5">
-            <Plus className="w-3.5 h-3.5" />
-            Add New Property
-          </button>
-        )}
-      </div>
-
-      {/* Mini Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
-        {[
-          { label: "Total Listings", value: properties.length, icon: Building2 },
-          { label: "Available", value: availableCount, icon: Building2, color: "text-verified" },
-          { label: "Total Views", value: totalViews, icon: Eye },
-          { label: "Listed Revenue", value: `₹${totalRevenue.toLocaleString()}`, icon: Wallet, color: "text-stamp" },
-        ].map((s) => (
-          <Card key={s.label} padding="p-4" hover={false} animate={false}>
-            <p className="text-[10px] font-semibold tracking-[0.12em] text-ink-muted uppercase">{s.label}</p>
-            <p className={`text-xl font-bold ${s.color || 'text-ink'} mt-1`}>{s.value}</p>
-          </Card>
-        ))}
-      </div>
-
-      {/* Property List */}
-      {properties.length === 0 ? (
-        <EmptyState
-          icon={Building2}
-          title="No properties yet"
-          description="Start by adding your first property."
-          actionLabel="Add Property"
-          onAction={onAddProperty}
+    <div className="stack">
+      <Heading title="My properties">
+        <Link className="btn addProperty" to="/owner/properties/add">
+          <Plus />
+          Add property
+        </Link>
+      </Heading>
+      <div className="split">
+        <input
+          aria-label="Search properties"
+          placeholder="Search properties"
+          value={q}
+          onChange={(e) => change(e.target.value)}
         />
-      ) : (
-        <div className="space-y-4">
-          {properties.map((p, i) => (
-            <motion.div
-              key={p._id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.06, duration: 0.35 }}
-              className="bg-paper-card rounded-lg border border-line p-4 flex flex-col md:flex-row gap-4 hover:border-brass/20 transition-colors"
-            >
-              <img
-                src={p.images?.[0] || "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=200&h=150&fit=crop"}
-                alt={p.title}
-                className="w-full md:w-40 h-28 object-cover rounded-md shrink-0"
-              />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between gap-2 flex-wrap">
+        <select
+          aria-label="Listing status"
+          value={status}
+          onChange={(e) => set({ status: e.target.value })}
+        >
+          <option value="">All listings</option>
+          <option value="available">Available</option>
+          <option value="unavailable">Unavailable</option>
+        </select>
+      </div>
+      <Result resource={rooms}>
+        {(list) => {
+          const matches = list.filter(
+            (p) =>
+              (p.title + " " + p.location).toLowerCase().includes(q.toLowerCase()) &&
+              (!status || p.available === (status === "available")),
+          );
+          return matches.length ? (
+            matches.map((p) => (
+              <article className="panel pad between wrap" key={p._id}>
+                <div className="summary row">
+                  <Photo src={p.images[0]} alt={p.title} />
                   <div>
-                    <h3 className="font-semibold text-ink">{p.title}</h3>
-                    <p className="text-xs text-ink-soft mt-0.5">{p.location}</p>
+                    <h3>{p.title}</h3>
+                    <p>
+                      {p.location} · {p.owner?.name}
+                    </p>
+                    <Status value={p.status} />
                   </div>
-                  <span className="text-stamp font-bold text-sm">₹{p.price?.toLocaleString()}/mo</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-ink-soft">
-                  <span className="flex items-center gap-1">
-                    <Eye className="w-3.5 h-3.5" /> {p.views || 0} views
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Phone className="w-3.5 h-3.5" /> {p.contactClicks || 0} contacts
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 mt-3">
-                  <button
-                    onClick={() => toggleAvailability(p._id)}
-                    disabled={togglingId === p._id}
-                    className={`text-xs px-3 py-1.5 rounded-md border font-medium transition-colors ${
-                      p.available
-                        ? "bg-verified/10 text-verified border-verified/20 hover:bg-stamp/10 hover:text-stamp hover:border-stamp/20"
-                        : "bg-stamp/10 text-stamp border-stamp/20 hover:bg-verified/10 hover:text-verified hover:border-verified/20"
-                    }`}
-                  >
-                    {togglingId === p._id ? "..." : p.available ? "✓ Available" : "× Unavailable"}
+                <div className="row wrap">
+                  <button disabled={busy} className="link" onClick={() => update(p._id, false)}>
+                    Mark {p.enabled ? "unavailable" : "available"}
                   </button>
+                  <Link className="btn outline" to={"/property/" + p._id}>
+                    View
+                  </Link>
+                  <Link className="btn" to={"/owner/properties/" + p._id + "/edit"}>
+                    Edit
+                  </Link>
                   <button
-                    onClick={() => setEditingProperty(p)}
-                    className="btn-secondary text-xs py-1.5 px-3 flex items-center gap-1"
+                    aria-label={"Archive " + p.title}
+                    className="icon danger"
+                    onClick={() => ask(p)}
                   >
-                    <Edit3 className="w-3 h-3" /> Edit
-                  </button>
-                  <button
-                    onClick={() => setDeleteId(p._id)}
-                    className="text-xs py-1.5 px-3 rounded-md border border-stamp/20 text-stamp bg-stamp/5 hover:bg-stamp/10 transition-colors flex items-center gap-1"
-                  >
-                    <Trash2 className="w-3 h-3" /> Delete
+                    <Trash2 />
                   </button>
                 </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      )}
-
-      {/* Modals */}
-      {deleteId && (
-        <ConfirmModal
-          title="Delete Property"
-          message="Are you sure you want to delete this property? This action cannot be undone and all associated bookings will be affected."
-          onConfirm={confirmDelete}
-          onCancel={() => setDeleteId(null)}
-        />
-      )}
-
-      {editingProperty && (
-        <EditPropertyModal
-          property={editingProperty}
-          onClose={() => setEditingProperty(null)}
-          onSave={saveEdit}
-        />
+                <details className="managed">
+                  <summary>Rooms & occupants · Peak bookings from today</summary>
+                  {p.rooms.map((r) => (
+                    <RoomAvailability key={r.key} room={r} management />
+                  ))}
+                </details>
+              </article>
+            ))
+          ) : (
+            <Empty title={list.length ? "No matches" : "No properties yet"} />
+          );
+        }}
+      </Result>
+      {target && (
+        <Modal title={"Archive " + target.title + "?"} onClose={() => !busy && ask(null)}>
+          <p>This archives the listing. Existing booking records will remain.</p>
+          <div className="between">
+            <button disabled={busy} onClick={() => ask(null)}>
+              Cancel
+            </button>
+            <Button busy={busy} className="remove" onClick={() => update(target._id, true)}>
+              Archive property
+            </Button>
+          </div>
+        </Modal>
       )}
     </div>
   );

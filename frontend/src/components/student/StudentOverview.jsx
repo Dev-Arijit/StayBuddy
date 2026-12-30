@@ -1,165 +1,131 @@
-import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Alerts } from "../Community";
+import { Link, useNavigate } from "react-router-dom";
+import { Search } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import API from "../../services/api";
-import { motion } from "framer-motion";
-import { Home, Clock, IndianRupee, History, Heart, MapPin, Search, Bookmark, ArrowRight } from "lucide-react";
-import StatCard from "../ui/StatCard";
-import { StatCardSkeleton } from "../ui/Skeleton";
-
+import { useData } from "../../services/data";
+import Stats from "../ui/StatCard";
+import { Heading, Result, Empty } from "../ui/Controls";
+import PropertyCard from "../PropertyCard";
+import { Activity } from "../dashboard/Bookings";
 export default function StudentOverview() {
-  const { user } = useAuth();
-  const [data, setData] = useState({ wishlist: [], recentlyViewed: [] });
-  const [bookingStats, setBookingStats] = useState({ active: 0, pending: 0, spent: 0 });
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [dashRes, bookRes] = await Promise.all([
-          API.get("/users/dashboard"),
-          API.get("/bookings/my"),
-        ]);
-        if (dashRes.data.success) setData(dashRes.data.data);
-        if (bookRes.data.success) {
-          const bookings = bookRes.data.data;
-          setBookingStats({
-            active: bookings.filter((b) => b.status === "confirmed").length,
-            pending: bookings.filter((b) => b.status === "pending").length,
-            spent: bookings
-              .filter((b) => b.status === "confirmed" || b.status === "completed")
-              .reduce((s, b) => s + (b.amount || 0), 0),
-          });
-        }
-      } catch (err) {
-        console.error(err);
-      }
-      setLoading(false);
-    };
-    fetchData();
-  }, []);
-
-  const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
-  const fadeUp = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } };
-
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-4">
-          {[1, 2, 3].map((i) => <StatCardSkeleton key={i} />)}
-        </div>
-        <div className="h-48 skeleton rounded-lg" />
-        <div className="h-48 skeleton rounded-lg" />
-      </div>
-    );
-  }
-
+  const { user } = useAuth(),
+    navigate = useNavigate();
+  const bookings = useData("/bookings/my"),
+    account = useData("/users/dashboard"),
+    rooms = useData("/properties?available=true");
   return (
-    <motion.div variants={stagger} initial="hidden" animate="show">
-      {/* Welcome */}
-      <motion.div variants={fadeUp} className="mb-5">
-        <h1 className="text-2xl font-bold text-ink tracking-tight font-display">
-          Welcome back, {user?.name?.split(" ")[0]}! 👋
-        </h1>
-        <p className="text-sm text-ink-soft mt-1">
-          Here&apos;s an overview of your housing journey.
-        </p>
-      </motion.div>
-
-      {/* Stats */}
-      <motion.div variants={fadeUp} className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
-        <StatCard icon={Home} title="Active Stay" value={bookingStats.active} color="primary" />
-        <StatCard icon={Clock} title="Pending Requests" value={bookingStats.pending} color="warning" />
-        <StatCard icon={IndianRupee} title="Total Spent" value={`₹${bookingStats.spent.toLocaleString()}`} color="secondary" />
-      </motion.div>
-
-      {/* Recently Viewed */}
-      <motion.div variants={fadeUp} className="bg-paper-card rounded-lg border border-line p-6 mb-4">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-ink tracking-tight flex items-center gap-2">
-            <History className="w-4.5 h-4.5 text-ink-soft" />
-            Recently Viewed
-          </h2>
-          <Link to="/listings" className="text-xs text-stamp hover:underline font-medium flex items-center gap-1">
-            Browse more <ArrowRight className="w-3 h-3" />
-          </Link>
-        </div>
-
-        {data.recentlyViewed.length === 0 ? (
-          <div className="text-center py-8">
-            <Search className="w-8 h-8 text-ink-muted mb-2 mx-auto" />
-            <p className="text-sm text-ink-soft">No recently viewed rooms.</p>
-            <Link to="/listings" className="text-stamp text-sm hover:underline mt-1 inline-block">Explore listings</Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {data.recentlyViewed.slice(0, 4).map((p) => (
-              <Link
-                key={p._id}
-                to={`/property/${p._id}`}
-                className="flex gap-3 p-3 rounded-md bg-surface-hover/50 border border-line hover:border-brass/30 transition-all group"
-              >
-                <img
-                  src={p.images?.[0] || "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=100&h=80&fit=crop"}
-                  alt={p.title}
-                  className="w-14 h-12 object-cover rounded-lg flex-shrink-0"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-ink group-hover:text-stamp transition-colors truncate">{p.title}</p>
-                  <p className="text-xs text-ink-muted flex items-center gap-1 mt-0.5">
-                    <MapPin className="w-3 h-3" />
-                    {p.location}
-                  </p>
-                  <p className="text-xs text-stamp font-semibold mt-0.5">₹{p.price?.toLocaleString()}/mo</p>
-                </div>
+    <div className="stack">
+      <Heading
+        title={"Welcome back, " + user.name.split(" ")[0]}
+        sub="Find and manage your next stay."
+      />
+      {bookings.data?.length > 0 && (
+        <section className="stack">
+          <div className="between wrap">
+            <h2>Latest booking</h2>
+            {["cancelled", "rejected"].includes(bookings.data[0].status) && (
+              <Link className="link" to="/listings">
+                Find another stay
               </Link>
-            ))}
+            )}
           </div>
-        )}
-      </motion.div>
-
-      {/* Saved Rooms */}
-      <motion.div variants={fadeUp} className="bg-paper-card rounded-lg border border-line p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-ink tracking-tight flex items-center gap-2">
-            <Heart className="w-4.5 h-4.5 text-stamp" />
-            Saved Rooms
-          </h2>
-          <span className="text-xs text-ink-muted">{data.wishlist.length} saved</span>
-        </div>
-
-        {data.wishlist.length === 0 ? (
-          <div className="text-center py-8">
-            <Bookmark className="w-8 h-8 text-ink-muted mb-2 mx-auto" />
-            <p className="text-sm text-ink-soft">No saved rooms yet.</p>
-            <Link to="/listings" className="text-stamp text-sm hover:underline mt-1 inline-block">Browse and save rooms</Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {data.wishlist.slice(0, 4).map((p) => (
-              <Link
-                key={p._id}
-                to={`/property/${p._id}`}
-                className="flex gap-3 p-3 rounded-md bg-surface-hover/50 border border-line hover:border-brass/30 transition-all group"
-              >
-                <img
-                  src={p.images?.[0] || "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=100&h=80&fit=crop"}
-                  alt={p.title}
-                  className="w-14 h-12 object-cover rounded-lg flex-shrink-0"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-ink group-hover:text-stamp transition-colors truncate">{p.title}</p>
-                  <p className="text-xs text-ink-muted flex items-center gap-1 mt-0.5">
-                    <MapPin className="w-3 h-3" />
-                    {p.location}
-                  </p>
-                  <p className="text-xs text-stamp font-semibold mt-0.5">₹{p.price?.toLocaleString()}/mo</p>
-                </div>
+          <Activity items={bookings.data.slice(0, 1)} />
+        </section>
+      )}
+      <div className="banner pad stack">
+        <h2>Find a room near campus</h2>
+        <form
+          className="row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            navigate("/listings?q=" + encodeURIComponent(e.target.q.value));
+          }}
+        >
+          <input aria-label="Location" placeholder="City, area or college" name="q" />
+          <button className="btn" aria-label="Search">
+            <Search />
+          </button>
+        </form>
+      </div>
+      <Result resource={bookings}>
+        {(items) => (
+          <>
+            <Stats
+              items={[
+                ["Bookings", items.length, "/student/bookings"],
+                [
+                  "Pending",
+                  items.filter((b) => b.status === "pending").length,
+                  "/student/bookings?status=pending",
+                ],
+                [
+                  "Confirmed",
+                  items.filter((b) => b.status === "confirmed").length,
+                  "/student/bookings?status=confirmed",
+                ],
+                [
+                  "Saved",
+                  user.wishlist?.length ?? account.data?.wishlist.length ?? "—",
+                  "/student/saved",
+                ],
+              ]}
+            />
+            <div className="row wrap">
+              <Link className="link" to="/student/messages">
+                Messages
               </Link>
-            ))}
-          </div>
+              <Link className="link" to="/student/profile/edit">
+                Edit profile
+              </Link>
+              {["rejected", "cancelled"].map((k) => (
+                <Link key={k} to={"/student/bookings?status=" + k}>
+                  {items.filter((b) => b.status === k).length} {k}
+                </Link>
+              ))}
+            </div>
+          </>
         )}
-      </motion.div>
-    </motion.div>
+      </Result>
+      <div className="between">
+        <h2>Recommended for you</h2>
+        <Link className="link" to="/listings">
+          View all
+        </Link>
+      </div>
+      <Result resource={rooms}>
+        {(items) => {
+          const recent = account.data?.recentlyViewed || [];
+          const score = (p) =>
+            Number(recent.some((x) => x.location === p.location)) * 10 + (p.avgRating || 0);
+          return items.length ? (
+            <div className="cards">
+              {[...items]
+                .sort((a, b) => score(b) - score(a))
+                .slice(0, 3)
+                .map((p) => (
+                  <PropertyCard property={p} key={p._id} />
+                ))}
+            </div>
+          ) : (
+            <Empty title="No available properties yet" />
+          );
+        }}
+      </Result>
+      <Result resource={account}>
+        {(data) =>
+          data.recentlyViewed.length > 0 && (
+            <>
+              <h2>Recently viewed</h2>
+              <div className="cards">
+                {data.recentlyViewed.map((p) => (
+                  <PropertyCard property={p} key={p._id} />
+                ))}
+              </div>
+            </>
+          )
+        }
+      </Result>
+      <Alerts compact />
+    </div>
   );
 }

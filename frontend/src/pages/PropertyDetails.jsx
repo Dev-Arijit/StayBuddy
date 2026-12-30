@@ -1,611 +1,482 @@
-import { useEffect, useState } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
-import PropertyCard from "../components/PropertyCard";
+import { Contact } from "../components/Community";
+import { useState, useEffect } from "react";
+import { useParams, useLocation, Link, useNavigate } from "react-router-dom";
+import { MapPin, Share2, Check, Star } from "lucide-react";
 import API from "../services/api";
-import { useAuth } from "../context/AuthContext";
-import { useToast } from "../context/ToastContext";
 import {
-  ArrowLeft, MapPin, Star, Share2, Heart, FileText, Bed, Home, Eye, Wifi,
-  CheckCircle, ShieldCheck, Gavel, ScrollText, Send, Ban, ArrowRight, AlertCircle
-} from "lucide-react";
-
-export default function PropertyDetails() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const { user } = useAuth();
+  useData,
+  money,
+  date,
+  errorText,
+  offersFor,
+  quantity,
+  occupancy,
+  optionLabel,
+} from "../services/data";
+import { useToast } from "../context/ToastContext";
+import { useAuth } from "../context/AuthContext";
+import { Result, Button, Status, Crumbs, Field, Steps } from "../components/ui/Controls";
+import Gallery from "../components/ui/Gallery";
+import PropertyCard, { Save, Photo } from "../components/PropertyCard";
+import RoomAvailability, { Preference, Price } from "../components/RoomAvailability";
+export default function PropertyDetails({ booking }) {
+  const { id } = useParams(),
+    { user } = useAuth();
+  const { search } = useLocation(),
+    params = new URLSearchParams(search);
+  const range = new URLSearchParams();
+  for (const k of ["start", "end"]) if (params.get(k)) range.set(k, params.get(k));
+  const validId = /^[a-f0-9]{24}$/i.test(id);
+  const room = useData(
+    !validId || (booking && !user)
+      ? null
+      : "/properties/" + id + "?" + range + (booking ? "&refresh=1" : ""),
+  );
+  const loaded = !!room.data;
+  useEffect(() => {
+    if (!booking && loaded && user?.role === "student")
+      API.put("/users/recent/" + id).catch(() => {});
+  }, [loaded, id, user?._id, user?.role, booking]);
+  if (!validId)
+    return (
+      <div className="empty page">
+        <h1>Invalid property link</h1>
+        <Link className="btn" to="/listings">
+          Explore properties
+        </Link>
+      </div>
+    );
+  if (booking && user?.role === "owner")
+    return (
+      <div className="page narrow stack">
+        <h1>Student booking only</h1>
+        <Link className="link" to={"/property/" + id + search}>
+          View listing
+        </Link>
+      </div>
+    );
+  return (
+    <div className="containerX page">
+      <Result
+        resource={room}
+        recovery={
+          <Link className="link" to="/listings">
+            Explore other stays
+          </Link>
+        }
+      >
+        {(p) =>
+          booking && user.role === "student" ? (
+            <Request key={id} p={p} />
+          ) : (
+            <Detail key={id} p={p} user={user} />
+          )
+        }
+      </Result>
+    </div>
+  );
+}
+function Detail({ p, user }) {
   const toast = useToast();
 
-  const [property, setProperty] = useState(null);
-  const [activeImage, setActiveImage] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [similarProperties, setSimilarProperties] = useState([]);
-
-  // Wishlist
-  const [isWishlisted, setIsWishlisted] = useState(false);
-  const [wishlistLoading, setWishlistLoading] = useState(false);
-
-  // Booking form
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [bookingMessage, setBookingMessage] = useState("");
-  const [bookingLoading, setBookingLoading] = useState(false);
-
-  // Review form
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewText, setReviewText] = useState("");
-  const [reviewLoading, setReviewLoading] = useState(false);
-  const [canReview, setCanReview] = useState(false);
-  const [hasReviewed, setHasReviewed] = useState(false);
-
-  useEffect(() => {
-    setLoading(true);
-    setActiveImage(0);
-
-    API.get(`/properties/${id}`)
-      .then((res) => {
-        if (res.data.success) {
-          const p = res.data.data;
-          setProperty(p);
-
-          // Check wishlist
-          if (user) {
-            API.get("/users/dashboard")
-              .then((dashRes) => {
-                if (dashRes.data.success) {
-                  const wishlistIds = dashRes.data.data.wishlist.map((w) =>
-                    typeof w === "string" ? w : w._id
-                  );
-                  setIsWishlisted(wishlistIds.includes(id));
-                }
-              })
-              .catch(() => {});
-
-            // Check if user has an eligible booking for review
-            API.get("/bookings/my")
-              .then((bookRes) => {
-                if (bookRes.data.success) {
-                  const eligible = bookRes.data.data.find(
-                    (b) =>
-                      b.property?._id === id &&
-                      (b.status === "completed" || b.status === "confirmed")
-                  );
-                  setCanReview(!!eligible);
-                  const alreadyReviewed = p.reviews?.some(
-                    (r) => r.user?._id === user._id || r.user === user._id
-                  );
-                  setHasReviewed(!!alreadyReviewed);
-                }
-              })
-              .catch(() => {});
-
-            // Track recently viewed
-            API.put(`/users/recent/${id}`).catch(() => {});
-          }
-        }
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-
-    // Fetch similar properties
-    API.get("/properties")
-      .then((res) => {
-        if (res.data.success) {
-          setSimilarProperties(res.data.data.filter((p) => p._id !== id).slice(0, 3));
-        }
-      })
-      .catch(() => {});
-  }, [id, user]);
-
-  const toggleWishlist = async () => {
-    if (!user) {
-      toast.info("Please login to save properties");
-      navigate("/login");
-      return;
-    }
-    setWishlistLoading(true);
+  const { state, search } = useLocation();
+  const params = new URLSearchParams(search);
+  const dates = new URLSearchParams();
+  for (const k of ["start", "end"]) if (params.has(k)) dates.set(k, params.get(k));
+  const similar = useData("/properties?type=" + encodeURIComponent(p.type) + "&" + dates);
+  const go = useNavigate();
+  const options = offersFor(p.rooms);
+  const selected =
+    options.find((o) => o.id === params.get("room") + ":" + params.get("mode") && o.ok) ||
+    options[0];
+  const count = p.rooms.filter((r) => r.free).length;
+  function select(id) {
+    const o = options.find((item) => item.id === id);
+    params.set("mode", o.mode);
+    params.set("room", o.roomKey);
+    go("?" + params, { replace: true, state });
+  }
+  const book = new URLSearchParams(dates);
+  book.set("mode", selected.mode);
+  book.set("room", selected.roomKey);
+  const owner = p.owner;
+  const path = "/property/" + p._id;
+  async function share() {
     try {
-      const res = await API.put(`/users/wishlist/${property._id}`);
-      if (res.data.success) {
-        setIsWishlisted(res.data.added);
-        toast.success(res.data.added ? "Added to saved rooms!" : "Removed from saved rooms");
-      }
+      await navigator.clipboard.writeText(location.href);
+      toast.success("Link copied");
     } catch {
-      toast.error("Failed to update wishlist");
+      toast.error("Copy the link from your address bar.");
     }
-    setWishlistLoading(false);
-  };
-
-  const handleBooking = async (e) => {
-    e.preventDefault();
-    if (!user) {
-      toast.info("Please login to book this property");
-      navigate("/login");
-      return;
-    }
-    if (user.role === "owner") {
-      toast.warning("Owners cannot book properties. Please use a student account.");
-      return;
-    }
-    if (!checkIn || !checkOut) {
-      toast.error("Please select check-in and check-out dates");
-      return;
-    }
-    if (new Date(checkIn) >= new Date(checkOut)) {
-      toast.error("Check-out must be after check-in");
-      return;
-    }
-
-    setBookingLoading(true);
-    try {
-      const res = await API.post("/bookings", {
-        propertyId: property._id,
-        checkIn,
-        checkOut,
-        message: bookingMessage,
-      });
-      if (res.data.success) {
-        toast.success("Booking request sent! The owner will review it shortly.");
-        setCheckIn("");
-        setCheckOut("");
-        setBookingMessage("");
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Booking failed. Please try again.");
-    }
-    setBookingLoading(false);
-  };
-
-  const handleReview = async (e) => {
-    e.preventDefault();
-    setReviewLoading(true);
-    try {
-      const res = await API.post(`/properties/${id}/reviews`, {
-        rating: reviewRating,
-        review: reviewText,
-      });
-      if (res.data.success) {
-        toast.success("Review submitted!");
-        setHasReviewed(true);
-        setProperty((prev) => ({ ...prev, reviews: res.data.data }));
-        setReviewText("");
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to submit review");
-    }
-    setReviewLoading(false);
-  };
-
-  const contactOwner = async () => {
-    try {
-      await API.put(`/properties/${property._id}/contact`);
-    } catch {}
-  };
-
-  // Spec icons mapping
-  const specIcons = {
-    "Room Type": Bed,
-    "Property Type": Home,
-    "Views": Eye,
-    "WiFi": Wifi,
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen p-8 animate-fade-in">
-        <div className="max-w-6xl mx-auto">
-          <div className="h-8 w-48 skeleton mb-4" />
-          <div className="h-80 skeleton rounded-xl mb-4" />
-          <div className="flex gap-3 mb-8">
-            {[1, 2, 3].map((i) => <div key={i} className="h-20 w-28 skeleton rounded-lg" />)}
-          </div>
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="md:col-span-2 space-y-4">
-              <div className="h-8 w-3/4 skeleton" />
-              <div className="h-4 w-1/2 skeleton" />
-              <div className="h-32 w-full skeleton mt-4" />
-            </div>
-            <div className="h-72 w-full skeleton rounded-xl" />
-          </div>
-        </div>
-      </div>
-    );
   }
-
-  if (!property) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="w-12 h-12 text-stamp mb-3 mx-auto" />
-          <h2 className="text-xl font-semibold text-ink">Property Not Found</h2>
-          <Link to="/listings" className="text-stamp text-sm mt-2 inline-block hover:underline">
-            ← Back to Listings
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  const avgRating = property.avgRating || 0;
-  const reviewCount = property.reviews?.length || 0;
-
   return (
-    <div className="min-h-screen animate-fade-in">
-      <div className="max-w-6xl mx-auto px-6 lg:px-8 py-8">
-
-        {/* Breadcrumb */}
-        <Link to="/listings" className="flex items-center gap-1 text-ink-variant text-sm hover:text-stamp transition-colors mb-4">
-          <ArrowLeft className="w-4 h-4" />
-          Back to Listings
-        </Link>
-
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-4">
-          <span className="badge-available text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md">
-            {property.capacity || "Studio Suite"}
-          </span>
-          {property.type && (
-            <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md bg-stamp/10 text-stamp border border-brass/20">
-              {property.type}
-            </span>
-          )}
-          <span className="text-ink-variant text-sm flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5" />
-            {property.location}
-          </span>
+    <div className="stack">
+      <div className="between">
+        <Crumbs to={state?.from || "/listings"} state={{ listKey: state?.listKey }} label="Explore">
+          {p.type}
+        </Crumbs>
+        <button className="link" onClick={share}>
+          <Share2 />
+          Copy link
+        </button>
+      </div>
+      <div className="between wrap">
+        <div>
+          <h1>{p.title}</h1>
+          <p className="row">
+            <MapPin />
+            {p.location}
+          </p>
         </div>
-
-        <div className="flex items-start justify-between mb-6">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold font-display text-ink tracking-tight">
-              {property.title}
-            </h1>
-            {reviewCount > 0 && (
-              <div className="flex items-center gap-2 mt-2">
-                <div className="flex items-center gap-0.5">
-                  {[1,2,3,4,5].map((s) => (
-                    <Star key={s} className="w-3.5 h-3.5" style={{ color: s <= Math.round(avgRating) ? "#F59E0B" : "#D1D5DB" }} fill={s <= Math.round(avgRating) ? "#F59E0B" : "none"} />
-                  ))}
-                </div>
-                <span className="text-sm text-ink-variant">{avgRating} ({reviewCount} review{reviewCount > 1 ? "s" : ""})</span>
-              </div>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                navigator.clipboard?.writeText(window.location.href);
-                toast.info("Link copied!");
-              }}
-              className="w-9 h-9 rounded-lg border border-line flex items-center justify-center text-ink-variant hover:text-stamp hover:border-brass transition-colors"
-            >
-              <Share2 className="w-4 h-4" />
-            </button>
-            <button
-              onClick={toggleWishlist}
-              disabled={wishlistLoading}
-              className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors ${
-                isWishlisted
-                  ? "border-red-400 text-red-400 bg-stamp-light"
-                  : "border-line text-ink-variant hover:text-red-400 hover:border-red-400"
-              }`}
-            >
-              <Heart className="w-4 h-4" fill={isWishlisted ? "currentColor" : "none"} />
-            </button>
+        <div className="stack quoteHeader">
+          <h2>
+            {money(selected.expected)}{" "}
+            <small>/ {selected.mode === "bed" ? "bed" : "whole room"} / month</small>
+          </h2>
+          <div className="row wrap">
+            <Status value={selected.status} />
+            {quantity(count, "room")} available
           </div>
         </div>
-
-        <div className="grid md:grid-cols-3 gap-6">
-          {/* LEFT COLUMN */}
-          <div className="md:col-span-2 space-y-4">
-
-            {/* Main Image */}
-            <div className="relative rounded-xl overflow-hidden">
-              <img
-                src={
-                  property.images?.[activeImage] ||
-                  "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&h=500&fit=crop"
-                }
-                alt="main"
-                className="w-full h-80 object-cover"
-              />
-              <span className="absolute bottom-3 left-3 bg-black/50 text-white text-xs px-2.5 py-1 rounded-md backdrop-blur-sm">
-                {activeImage + 1} of {property.images?.length || 1} Photos
-              </span>
-            </div>
-
-            {/* Thumbnails */}
-            {property.images?.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {property.images.map((img, index) => (
-                  <img
-                    key={index}
-                    src={img}
-                    alt="thumb"
-                    onClick={() => setActiveImage(index)}
-                    className={`h-16 w-24 flex-shrink-0 object-cover rounded-lg cursor-pointer border-2 transition-colors ${
-                      activeImage === index ? "border-brass" : "border-line hover:border-on-muted"
-                    }`}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* Description */}
-            <div className="bg-white rounded-xl border border-line p-6">
-              <h2 className="text-lg font-semibold text-ink tracking-tight flex items-center gap-2 mb-3">
-                <FileText className="w-5 h-5 text-stamp" />
-                Description
-              </h2>
-              <p className="text-ink-variant text-sm leading-relaxed">
-                {property.description || "Experience premium student living in this beautifully maintained space. Designed for focused students who value comfort and convenience."}
-              </p>
-
-              {/* Room Specs */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 pt-4 border-t border-line">
-                {[
-                  { label: "Room Type", value: property.capacity || "Private" },
-                  { label: "Property Type", value: property.type || "Room" },
-                  { label: "Views", value: property.views || 0 },
-                  { label: "WiFi", value: property.amenities?.includes("High-Speed WiFi") ? "Included" : "Check listing" },
-                ].map((spec) => {
-                  const IconComp = specIcons[spec.label];
-                  return (
-                    <div key={spec.label} className="text-center">
-                      <IconComp className="w-4.5 h-4.5 text-ink-muted mx-auto mb-1" />
-                      <p className="text-[10px] uppercase tracking-wider text-ink-muted">{spec.label}</p>
-                      <p className="text-sm font-medium text-ink">{spec.value}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Amenities & House Rules */}
-            <div className="grid md:grid-cols-2 gap-3">
-              <div className="bg-white rounded-xl border border-line p-6">
-                <h2 className="text-lg font-semibold text-ink tracking-tight flex items-center gap-2 mb-4">
-                  <ShieldCheck className="w-5 h-5 text-stamp" />
-                  Amenities
-                </h2>
-                <div className="space-y-2.5">
-                  {(property.amenities?.length > 0
-                    ? property.amenities
-                    : ["High-Speed WiFi", "Air Conditioning", "In-unit Laundry"]
-                  ).map((a, i) => (
-                    <div key={i} className="flex items-center gap-2 text-sm text-ink-variant">
-                      <CheckCircle className="w-4 h-4 text-tertiary" />
-                      {a}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bg-white rounded-xl border border-line p-6">
-                <h2 className="text-lg font-semibold text-ink tracking-tight flex items-center gap-2 mb-4">
-                  <Gavel className="w-5 h-5 text-stamp" />
-                  House Rules
-                </h2>
-                <div className="space-y-2.5">
-                  {["No smoking indoors", "Quiet hours 10PM – 8AM", "No overnight guests", "No sub-letting", "Keep common areas clean"].map((rule, i) => (
-                    <div key={i} className="flex items-center gap-2 text-sm text-ink-variant">
-                      <ScrollText className="w-4 h-4 text-ink-muted" />
-                      {rule}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Reviews */}
-            <div className="bg-white rounded-xl border border-line p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-semibold text-ink tracking-tight flex items-center gap-2">
-                  <Star className="w-5 h-5 text-stamp" />
-                  Reviews
-                  {reviewCount > 0 && (
-                    <span className="text-sm font-normal text-ink-variant ml-1">
-                      ({avgRating} ★ · {reviewCount} review{reviewCount > 1 ? "s" : ""})
-                    </span>
-                  )}
-                </h2>
-              </div>
-
-              {property.reviews?.length === 0 && (
-                <p className="text-sm text-ink-variant mb-4">No reviews yet.</p>
-              )}
-
-              {property.reviews?.length > 0 && (
-                <div className="space-y-4 mb-6">
-                  {property.reviews.map((r, i) => (
-                    <div key={i} className="flex gap-3 p-4 rounded-xl bg-paper-warm border border-line">
-                      <div className="w-8 h-8 rounded-full bg-stamp/10 flex items-center justify-center text-stamp text-sm font-bold shrink-0">
-                        {r.user?.name?.charAt(0) || "?"}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="text-sm font-semibold text-ink">{r.user?.name || "Anonymous"}</span>
-                          <div className="flex">
-                            {[1,2,3,4,5].map((s) => (
-                              <Star key={s} className="w-3 h-3" style={{ color: s <= r.rating ? "#F59E0B" : "#D1D5DB" }} fill={s <= r.rating ? "#F59E0B" : "none"} />
-                            ))}
-                          </div>
-                        </div>
-                        {r.review && <p className="text-sm text-ink-variant">{r.review}</p>}
-                        <p className="text-xs text-ink-muted mt-1">{new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Review Form */}
-              {user && canReview && !hasReviewed && (
-                <form onSubmit={handleReview} className="border-t border-line pt-4">
-                  <p className="text-sm font-semibold text-ink mb-3">Leave a Review</p>
-                  <div className="flex items-center gap-1 mb-3">
-                    {[1,2,3,4,5].map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setReviewRating(s)}
-                        className="focus:outline-none"
-                      >
-                        <Star className="w-6 h-6" style={{ color: s <= reviewRating ? "#F59E0B" : "#D1D5DB" }} fill={s <= reviewRating ? "#F59E0B" : "none"} />
-                      </button>
-                    ))}
-                  </div>
-                  <textarea
-                    rows={3}
-                    placeholder="Share your experience..."
-                    className="input-base w-full text-sm resize-none mb-3"
-                    value={reviewText}
-                    onChange={(e) => setReviewText(e.target.value)}
-                  />
-                  <button
-                    type="submit"
-                    disabled={reviewLoading}
-                    className="btn-primary text-sm py-2 px-4 disabled:opacity-50"
-                  >
-                    {reviewLoading ? "Submitting..." : "Submit Review"}
-                  </button>
-                </form>
-              )}
-
-              {user && hasReviewed && (
-                <p className="text-sm text-tertiary flex items-center gap-1 mt-2">
-                  <CheckCircle className="w-4 h-4" />
-                  You've reviewed this property.
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* RIGHT SIDEBAR - Booking Card */}
-          <div className="space-y-4">
-            <div className="bg-white rounded-xl border border-line p-6 sticky top-20 shadow-sm">
-              <div className="flex items-baseline gap-1 mb-1">
-                <span className="text-3xl font-bold text-ink">₹{property.price?.toLocaleString()}</span>
-                <span className="text-ink-variant text-sm">/month</span>
-              </div>
-              <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md inline-block mb-4 ${property.available ? "badge-available" : "badge-maintenance"}`}>
-                {property.available ? "Available" : "Unavailable"}
-              </span>
-
-              {property.available ? (
-                <form onSubmit={handleBooking} className="space-y-3 mb-4">
-                  <div>
-                    <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1">Move-in Date</label>
-                    <input
-                      type="date"
-                      className="input-base w-full text-sm"
-                      value={checkIn}
-                      onChange={(e) => setCheckIn(e.target.value)}
-                      min={new Date().toISOString().split("T")[0]}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1">Move-out Date</label>
-                    <input
-                      type="date"
-                      className="input-base w-full text-sm"
-                      value={checkOut}
-                      onChange={(e) => setCheckOut(e.target.value)}
-                      min={checkIn || new Date().toISOString().split("T")[0]}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] uppercase tracking-wider text-ink-muted block mb-1">Message to Owner</label>
-                    <textarea
-                      rows={2}
-                      placeholder="Introduce yourself..."
-                      className="input-base w-full text-sm resize-none"
-                      value={bookingMessage}
-                      onChange={(e) => setBookingMessage(e.target.value)}
-                    />
-                  </div>
-
-                  {/* Cost Breakdown */}
-                  <div className="border-t border-line pt-3 space-y-1.5">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-ink-variant">Monthly Rent</span>
-                      <span className="text-ink">₹{(property.price || 0).toLocaleString()}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-ink-variant">Broker Fee</span>
-                      <span className="text-tertiary">₹0</span>
-                    </div>
-                    <div className="flex justify-between text-sm font-semibold pt-1 border-t border-line">
-                      <span className="text-ink-variant">Security Deposit</span>
-                      <span className="text-stamp">₹{(property.price || 0).toLocaleString()}</span>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={bookingLoading}
-                    className="btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
-                    onClick={contactOwner}
-                  >
-                    {bookingLoading ? (
-                      <>
-                        <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
-                        Sending Request...
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-4 h-4" />
-                        Request to Book
-                      </>
-                    )}
-                  </button>
-                  <p className="text-[10px] text-ink-muted text-center">Free cancellation within 24 hours of booking</p>
-                </form>
-              ) : (
-                <div className="text-center py-4 mb-4">
-                  <Ban className="w-8 h-8 text-ink-muted mb-2 mx-auto" />
-                  <p className="text-sm text-ink-variant">This property is currently not available for booking.</p>
-                </div>
-              )}
-
-              {/* Owner */}
-              <div className="border-t border-line pt-4">
-                <p className="text-[10px] uppercase tracking-wider text-ink-muted mb-2">Managed By</p>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-stamp/10 border border-brass/20 flex items-center justify-center text-stamp text-sm font-bold">
-                      {property.owner?.name?.charAt(0) || "R"}
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-ink">{property.owner?.name || "Property Manager"}</p>
-                      <p className="text-xs text-ink-muted">{property.owner?.phone || "Verified Owner"}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+      </div>
+      <div className="detail">
+        <div>
+          <Gallery key={p.images.join()} property={p} />
         </div>
-
-        {/* Similar Rooms */}
-        {similarProperties.length > 0 && (
-          <section className="mt-8 pt-6 border-t border-line">
-            <div className="flex justify-between items-end mb-4">
-              <div>
-                <h2 className="text-xl font-bold text-ink tracking-tight">Similar Rooms nearby</h2>
-                <p className="text-sm text-ink-variant mt-1">Based on location and preferences</p>
-              </div>
-              <Link to="/listings" className="text-stamp text-sm font-medium hover:underline flex items-center gap-1">
-                View all <ArrowRight className="w-4 h-4" />
+        <aside className="panel pad stack bookingCard">
+          <h2>Choose your stay</h2>
+          <p>
+            {dates.get("start")
+              ? date(dates.get("start"))
+              : dates.get("end")
+                ? "Today"
+                : "Peak bookings from today · choose dates for exact availability"}
+            {dates.get("end") && " – " + date(dates.get("end"))}
+          </p>
+          <RoomAvailability room={selected.room} summary />
+          <Choices options={options} current={selected} onSelect={select} checked />
+          {user?.role === "owner" ? (
+            owner?._id === user._id && (
+              <Link className="btn" to={"/owner/properties/" + p._id + "/edit"}>
+                Edit property
               </Link>
-            </div>
-            <div className="grid md:grid-cols-3 gap-5">
-              {similarProperties.map((p) => (
-                <PropertyCard key={p._id} property={p} />
+            )
+          ) : p.enabled ? (
+            <Link className="btn" to={path + "/book?" + book} state={state}>
+              {selected.ok ? "Request to book" : "Check other dates"}
+            </Link>
+          ) : (
+            <p>Requests are closed for this property.</p>
+          )}
+          {user?.role === "student" && !p.archived && <Contact property={p._id} />}
+          <Save property={p} full />
+          {owner && (
+            <>
+              <hr />
+              <p>
+                Listed by <b>{owner.name}</b>
+              </p>
+            </>
+          )}
+        </aside>
+        <div className="stack">
+          <h2>About this {p.type}</h2>
+          <p className="prose">{p.description || "No description provided."}</p>
+          <h3>Amenities</h3>
+          <div className="row wrap">
+            {p.amenities.length ? (
+              p.amenities.map((a) => (
+                <span className="chip row" key={a}>
+                  <Check />
+                  {a}
+                </span>
+              ))
+            ) : (
+              <p>No amenities listed.</p>
+            )}
+          </div>
+          <Reviews p={p} user={user} />
+        </div>
+      </div>
+      {similar.data?.some((x) => x._id !== p._id) && (
+        <>
+          <h2>Similar properties</h2>
+          <div className="cards">
+            {similar.data
+              .filter((x) => x._id !== p._id)
+              .slice(0, 3)
+              .map((x) => (
+                <PropertyCard property={x} key={x._id} />
               ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+function Reviews({ p, user }) {
+  const [reviews, set] = useState(p.reviews),
+    [busy, loading] = useState(false),
+    toast = useToast();
+  const history = useData(user?.role === "student" ? "/bookings/my" : null);
+  const canReview = history.data?.some(
+    (b) =>
+      b.property?._id === p._id && b.status === "completed" && Date.parse(b.checkOut) <= Date.now(),
+  );
+  async function submit(e) {
+    e.preventDefault();
+    loading(true);
+    try {
+      const { data } = await API.post(
+        "/properties/" + p._id + "/reviews",
+        Object.fromEntries(new FormData(e.target)),
+      );
+      set(data.data);
+      toast.success("Review saved");
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      loading(false);
+    }
+  }
+  return (
+    <>
+      <hr />
+      <h2>Reviews ({reviews.length})</h2>
+      {!reviews.length && <p>No reviews yet.</p>}
+      {reviews.map((r) => (
+        <article key={r._id}>
+          <div className="between">
+            <b>{r.user?.name || "Renter"}</b>
+            <span className="row rating">
+              <Star />
+              {r.rating} · {date(r.createdAt)}
+            </span>
+          </div>
+          <p>{r.review}</p>
+        </article>
+      ))}
+      {canReview && (
+        <form className="panel pad stack" onSubmit={submit}>
+          <Field label="Your rating">
+            <select name="rating">
+              {[5, 4, 3, 2, 1].map((n) => (
+                <option key={n} value={n}>
+                  {n} / 5
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Your review">
+            <textarea name="review" required />
+          </Field>
+          <Button busy={busy}>Save review</Button>
+        </form>
+      )}
+    </>
+  );
+}
+function Choices({ options, current, onSelect, checked }) {
+  return (
+    <fieldset className="stack choicesList">
+      <legend>Room and monthly rent</legend>
+      {options.map((o) => (
+        <label className="offer" key={o.id}>
+          <input
+            type="radio"
+            name="offer"
+            checked={current.id === o.id}
+            disabled={checked && !o.ok}
+            onChange={() => onSelect(o.id)}
+          />
+          <span>
+            <Preference value={o.preference} />
+            <strong>
+              {o.name} · {optionLabel(o.mode)}
+            </strong>
+            <small>
+              {o.name === occupancy(o.beds) ? "" : occupancy(o.beds) + " · "}
+              {checked
+                ? o.ok
+                  ? quantity(o.free, "bed") + " available"
+                  : "Unavailable"
+                : "Choose dates to check"}
+            </small>
+            <Price mode={o.mode} amount={o.expected} />
+            {!!o.expectedDeposit && <small>Security deposit {money(o.expectedDeposit)}</small>}
+            {!!o.amenities?.length && <small>{o.amenities.join(" · ")}</small>}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+function Request({ p }) {
+  const { search, state } = useLocation();
+  const params = new URLSearchParams(search);
+  const [selection, pick] = useState(
+    (params.get("room") || p.rooms[0].key) + ":" + (params.get("mode") || "bed"),
+  );
+  const [review, freeze] = useState();
+  const [step, set] = useState(0),
+    [values, change] = useState({
+      checkIn: params.get("start") || "",
+      checkOut: params.get("end") || "",
+      message: "",
+    }),
+    [busy, loading] = useState(false),
+    [error, fail] = useState(""),
+    [booking, done] = useState();
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const nights = (Date.parse(values.checkOut) - Date.parse(values.checkIn)) / 86400000;
+  const range = useData(
+    nights > 0
+      ? "/properties/" + p._id + "?refresh=1&start=" + values.checkIn + "&end=" + values.checkOut
+      : null,
+  );
+  const options = offersFor((range.data || p).rooms);
+  const option = options.find((o) => o.id === selection) || options[0];
+  async function submit(e) {
+    e.preventDefault();
+    fail("");
+    if (!step) {
+      if (!(nights > 0)) return fail("Choose a move-out date after move-in.");
+      if (!range.data || !option.ok) return fail("Choose an available room and booking mode.");
+      freeze(option);
+      return set(1);
+    }
+    loading(true);
+    try {
+      const { data } = await API.post("/bookings", {
+        ...values,
+        mode: review.mode,
+        roomKey: review.roomKey,
+        expected: review.expected,
+        expectedDeposit: review.expectedDeposit,
+        propertyId: p._id,
+      });
+      done(data.data);
+      set(2);
+    } catch (e) {
+      fail(errorText(e));
+      if (e.response?.status === 409) {
+        set(0);
+        range.retry();
+      }
+    } finally {
+      loading(false);
+    }
+  }
+  const field = (k) => ({
+    value: values[k],
+    onChange: (e) => change({ ...values, [k]: e.target.value }),
+  });
+  return (
+    <div className="narrow stack">
+      <Crumbs state={state} to={"/property/" + p._id + search} label={p.title}>
+        Booking request
+      </Crumbs>
+      <Steps items={["Dates", "Review", "Confirmation"]} step={step} />
+      <div className="panel pad stack">
+        <h1>{["Request to book", "Review request", "Booking request sent"][step]}</h1>
+        <div className="row summary">
+          <Photo src={p.images[0]} alt={p.title} />
+          <div>
+            <h3>{p.title}</h3>
+            <Preference value={(step ? review : option).preference} />
+            <p>
+              {p.location} · {(step ? review : option).name} ·{" "}
+              {money((step ? review : option).expected)} /{" "}
+              {(step ? review : option).mode === "bed" ? "bed" : "entire room"} / month
+            </p>
+          </div>
+        </div>
+        {step === 2 ? (
+          <>
+            <p>Your request is pending the owner’s approval.</p>
+            <Link className="btn" to={"/student/bookings/" + booking._id}>
+              Track request
+            </Link>
+          </>
+        ) : !p.enabled ? (
+          <p>Requests are closed.</p>
+        ) : (
+          <form className="stack" onSubmit={submit}>
+            {!step ? (
+              <>
+                <div className="split">
+                  <Field
+                    label="Move-in date"
+                    type="date"
+                    required
+                    min={tomorrow}
+                    {...field("checkIn")}
+                  />
+                  <Field
+                    label="Move-out date"
+                    type="date"
+                    min={values.checkIn || tomorrow}
+                    required
+                    {...field("checkOut")}
+                  />
+                </div>
+                <Choices
+                  options={options}
+                  current={option}
+                  onSelect={pick}
+                  checked={!!range.data}
+                />
+                {nights > 0 && !range.data && !range.error && (
+                  <p role="status">Checking availability…</p>
+                )}
+                {range.error && (
+                  <p role="alert">
+                    {range.error}{" "}
+                    <button type="button" className="link" onClick={range.retry}>
+                      Try again
+                    </button>
+                  </p>
+                )}
+                <p>
+                  {option.mode === "bed"
+                    ? "Reserves one bed."
+                    : "Exclusive occupancy reserves all beds for you."}
+                </p>
+                <Field label="Message to owner (optional)">
+                  <textarea maxLength={2000} {...field("message")} />
+                </Field>
+              </>
+            ) : (
+              <>
+                <b>
+                  {date(values.checkIn)} – {date(values.checkOut)} · {nights} nights
+                </b>
+                <p>
+                  {optionLabel(review.mode)} · {money(review.expected)} per month
+                </p>
+                <p>Security deposit · {money(review.expectedDeposit)}</p>
+                <p>{values.message}</p>
+              </>
+            )}
+            {error && (
+              <p role="alert">
+                {error}{" "}
+                <Link className="link" to="/student/profile/edit">
+                  Check profile
+                </Link>
+              </p>
+            )}
+            <div className="between">
+              {step === 1 && (
+                <button type="button" disabled={busy} onClick={() => set(0)}>
+                  Edit dates
+                </button>
+              )}
+              <Button busy={busy} disabled={!step && nights > 0 && (!range.data || !option.ok)}>
+                {step ? "Send request" : "Review request"}
+              </Button>
             </div>
-          </section>
+          </form>
         )}
       </div>
     </div>

@@ -1,5 +1,5 @@
+const { search } = require("./propertyController");
 const { GoogleGenAI } = require("@google/genai");
-const Property = require("../models/Property");
 
 let ai;
 try {
@@ -15,7 +15,10 @@ try {
 exports.generateDescription = async (req, res) => {
   try {
     if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === "your_gemini_api_key_here") {
-      return res.status(500).json({ success: false, message: "Gemini API key is not configured. Please add your key to the .env file." });
+      return res.status(500).json({
+        success: false,
+        message: "Gemini API key is not configured. Please add your key to the .env file.",
+      });
     }
 
     const { title, location, price, capacity, amenities, type } = req.body;
@@ -33,12 +36,24 @@ exports.generateDescription = async (req, res) => {
       "You are a real estate copywriter specializing in student accommodation. " +
       "Write an engaging, warm, and professional property listing description (3-4 sentences max, around 60-80 words).\n\n" +
       "Property details:\n" +
-      "- Title: " + (title || "Not specified") + "\n" +
-      "- Location: " + (location || "Not specified") + "\n" +
-      "- Monthly Rent: Rs." + (price || "Not specified") + "\n" +
-      "- Room Type: " + (capacity || "Not specified") + "\n" +
-      "- Property Type: " + (type || "Room") + "\n" +
-      "- Amenities: " + amenitiesStr + "\n\n" +
+      "- Title: " +
+      (title || "Not specified") +
+      "\n" +
+      "- Location: " +
+      (location || "Not specified") +
+      "\n" +
+      "- Monthly Rent: Rs." +
+      (price || "Not specified") +
+      "\n" +
+      "- Room Type: " +
+      (capacity || "Not specified") +
+      "\n" +
+      "- Property Type: " +
+      (type || "Room") +
+      "\n" +
+      "- Amenities: " +
+      amenitiesStr +
+      "\n\n" +
       "Guidelines:\n" +
       "- Highlight the most appealing features for students\n" +
       "- Mention proximity to campus or student life if location is given\n" +
@@ -64,7 +79,7 @@ exports.generateDescription = async (req, res) => {
     console.error("AI generateDescription error:", error.message);
     res.status(500).json({
       success: false,
-      message: "Failed to generate description: " + error.message,
+      message: "Failed to generate description: ",
     });
   }
 };
@@ -77,7 +92,10 @@ exports.generateDescription = async (req, res) => {
 exports.chatWithAI = async (req, res) => {
   try {
     if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === "your_gemini_api_key_here") {
-      return res.status(500).json({ success: false, message: "Gemini API key is not configured. Please add your key to the .env file." });
+      return res.status(500).json({
+        success: false,
+        message: "Gemini API key is not configured. Please add your key to the .env file.",
+      });
     }
 
     const { message, history } = req.body;
@@ -90,19 +108,34 @@ exports.chatWithAI = async (req, res) => {
     }
 
     // Fetch all available properties for context (RAG-style)
-    const properties = await Property.find({ available: true })
-      .select("title location price capacity type amenities description images")
-      .populate("owner", "name")
-      .lean();
+    const properties = await search({});
 
     const propertyLines = properties.map(function (p, i) {
       var amenStr = p.amenities && p.amenities.length > 0 ? p.amenities.join(", ") : "None listed";
       var ownerName = p.owner ? p.owner.name : "N/A";
       return (
-        (i + 1) + '. "' + p.title + '" (ID: ' + p._id + ') — Location: ' + p.location +
-        ", Rent: Rs." + p.price + "/mo, Type: " + p.capacity +
-        " (" + p.type + "), Amenities: " + amenStr +
-        ", Owner: " + ownerName
+        i +
+        1 +
+        '. "' +
+        p.title +
+        '" (ID: ' +
+        p._id +
+        ") — Location: " +
+        p.location +
+        ", Rent: Rs." +
+        p.price +
+        "/mo, Type: " +
+        p.offer.room.free +
+        " beds free · per " +
+        (p.offer.mode === "bed" ? "bed" : "room") +
+        " · " +
+        (p.offer.room.preference || "unspecified") +
+        " (" +
+        p.type +
+        "), Amenities: " +
+        amenStr +
+        ", Owner: " +
+        ownerName
       );
     });
 
@@ -118,7 +151,8 @@ exports.chatWithAI = async (req, res) => {
     var systemPrompt =
       'You are "StayBuddy AI", a friendly and knowledgeable student accommodation assistant for the StayBuddy platform.\n\n' +
       "YOUR KNOWLEDGE BASE — Currently available properties:\n" +
-      (propertyContext || "No properties currently listed.") + "\n\n" +
+      (propertyContext || "No properties currently listed.") +
+      "\n\n" +
       "RULES:\n" +
       "1. Answer questions about available properties using the data above\n" +
       "2. Help students find rooms matching their preferences (budget, location, amenities)\n" +
@@ -157,12 +191,18 @@ exports.chatWithAI = async (req, res) => {
       // Remove the [PROPERTIES: ...] line from visible reply
       reply = reply.replace(/\[PROPERTIES:\s*[^\]]+\]/, "").trim();
 
-      var ids = propertyIdMatch[1].split(",").map(function (id) { return id.trim(); });
+      var ids = propertyIdMatch[1].split(",").map(function (id) {
+        return id.trim();
+      });
 
       // Find matching properties from our fetched data
-      recommendedProperties = properties.filter(function (p) {
-        return ids.some(function (id) { return p._id.toString() === id; });
-      }).slice(0, 4); // Max 4 cards
+      recommendedProperties = properties
+        .filter(function (p) {
+          return ids.some(function (id) {
+            return p._id.toString() === id;
+          });
+        })
+        .slice(0, 4); // Max 4 cards
     }
 
     res.json({
@@ -177,7 +217,7 @@ exports.chatWithAI = async (req, res) => {
     console.error("AI chat error:", error.message);
     res.status(500).json({
       success: false,
-      message: "Failed to get AI response: " + error.message,
+      message: "Failed to get AI response: ",
     });
   }
 };
@@ -189,7 +229,10 @@ exports.chatWithAI = async (req, res) => {
 exports.aiSearch = async (req, res) => {
   try {
     if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === "your_gemini_api_key_here") {
-      return res.status(500).json({ success: false, message: "Gemini API key is not configured. Please add your key to the .env file." });
+      return res.status(500).json({
+        success: false,
+        message: "Gemini API key is not configured. Please add your key to the .env file.",
+      });
     }
 
     const { query } = req.body;
@@ -206,9 +249,10 @@ exports.aiSearch = async (req, res) => {
       "You are a search query parser for a student accommodation platform. " +
       "Extract structured search filters from the user's natural language query.\n\n" +
       "Available filter fields:\n" +
-      '- location (string): city, area, or university name\n' +
-      '- minPrice (number): minimum monthly rent in INR\n' +
-      '- maxPrice (number): maximum monthly rent in INR\n' +
+      "- preference (string): boys, girls or coed only if explicitly requested. mode: bed or exclusive. start and end as YYYY-MM-DD if specified.\n" +
+      "- location (string): city, area, or university name\n" +
+      "- minPrice (number): minimum monthly rent in INR\n" +
+      "- maxPrice (number): maximum monthly rent in INR\n" +
       '- capacity (string): one of "1 Sharing", "2 Sharing", "3 Sharing", "Single Room", "Shared Room", "Entire Studio"\n' +
       '- type (string): one of "PG", "Hostel", "Apartment", "Studio", "Room"\n' +
       '- amenities (array of strings): from these options: "High-Speed WiFi", "Air Conditioning", "In-unit Laundry", "Bike Storage", "Full Kitchen", "Pet Friendly", "Power Backup", "Parking", "High-Speed Wi-Fi", "On-site Gym", "Parking Space"\n\n' +
@@ -218,7 +262,9 @@ exports.aiSearch = async (req, res) => {
       "Do NOT wrap the JSON in markdown code blocks.\n\n" +
       'Example input: "I need a furnished room near downtown under 8000 with wifi"\n' +
       'Example output: {"location":"downtown","maxPrice":8000,"amenities":["High-Speed WiFi"]}\n\n' +
-      'User query: "' + query + '"';
+      'User query: "' +
+      query +
+      '"';
 
     const extractionResponse = await ai.models.generateContent({
       model: "gemini-3.6-flash",
@@ -227,7 +273,10 @@ exports.aiSearch = async (req, res) => {
 
     var filterText = extractionResponse.text.trim();
     // Clean up potential markdown code block wrapping
-    filterText = filterText.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "");
+    filterText = filterText
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/\s*```$/i, "");
 
     var filters = {};
     try {
@@ -238,38 +287,7 @@ exports.aiSearch = async (req, res) => {
       filters = { location: query };
     }
 
-    // Step 2: Build MongoDB query from extracted filters
-    var mongoQuery = {};
-
-    if (filters.location) {
-      mongoQuery.$or = [
-        { location: { $regex: filters.location, $options: "i" } },
-        { title: { $regex: filters.location, $options: "i" } },
-      ];
-    }
-
-    if (filters.minPrice || filters.maxPrice) {
-      mongoQuery.price = {};
-      if (filters.minPrice) mongoQuery.price.$gte = Number(filters.minPrice);
-      if (filters.maxPrice) mongoQuery.price.$lte = Number(filters.maxPrice);
-    }
-
-    if (filters.capacity) {
-      mongoQuery.capacity = filters.capacity;
-    }
-
-    if (filters.type) {
-      mongoQuery.type = filters.type;
-    }
-
-    if (filters.amenities && filters.amenities.length > 0) {
-      mongoQuery.amenities = { $all: filters.amenities };
-    }
-
-    // Step 3: Execute the query
-    const properties = await Property.find(mongoQuery)
-      .populate("owner", "name phone email")
-      .sort({ createdAt: -1 });
+    const properties = await search(filters);
 
     res.json({
       success: true,
@@ -284,7 +302,7 @@ exports.aiSearch = async (req, res) => {
     console.error("AI search error:", error.message);
     res.status(500).json({
       success: false,
-      message: "AI search failed: " + error.message,
+      message: "AI search failed: ",
     });
   }
 };

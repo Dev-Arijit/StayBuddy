@@ -1,149 +1,105 @@
-import { useState } from "react";
-import { SlidersHorizontal, MapPin, Bed, Wifi, WashingMachine, Dumbbell, Car, AirVent, Zap, RotateCcw } from "lucide-react";
-
-export default function FilterSidebar({
-  maxPrice,
-  setMaxPrice,
-  capacity,
-  setCapacity,
-  amenities,
-  setAmenities
-}) {
-
-  const [selectedDistance, setSelectedDistance] = useState("");
-
-  const amenityOptions = [
-    { label: "High-Speed Wi-Fi", icon: Wifi },
-    { label: "In-unit Laundry", icon: WashingMachine },
-    { label: "On-site Gym", icon: Dumbbell },
-    { label: "Parking Space", icon: Car },
-    { label: "Air Conditioning", icon: AirVent },
-    { label: "Power Backup", icon: Zap },
-  ];
-
-  const distanceOptions = ["Under 1 mi", "1-3 mi", "3-6 mi", "Anywhere"];
-
-  const toggleAmenity = (a) => {
-    if (amenities.includes(a)) {
-      setAmenities(amenities.filter((x) => x !== a));
-    } else {
-      setAmenities([...amenities, a]);
-    }
-  };
-
-  const clearAll = () => {
-    setMaxPrice(20000);
-    setCapacity("");
-    setAmenities([]);
-    setSelectedDistance("");
-  };
-
-  return (
-    <div className="w-72 bg-paper-card p-6 border-r border-line shrink-0 sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto hidden md:block">
-
-      <div className="flex items-center gap-2 mb-4">
-        <SlidersHorizontal className="w-4 h-4 text-brass" />
-        <h2 className="text-[11px] font-semibold tracking-[0.15em] uppercase text-ink-soft font-mono">
-          Refine Search
-        </h2>
-      </div>
-
-      {/* PRICE RANGE */}
-      <div className="mb-5">
-        <p className="font-medium text-sm mb-3 text-ink">Price Range</p>
-        <input
-          type="range"
-          min="1000"
-          max="20000"
-          step="500"
-          value={maxPrice}
-          onChange={(e) => setMaxPrice(Number(e.target.value))}
-          className="w-full accent-brass"
-        />
-        <div className="flex justify-between text-xs text-ink-soft mt-2">
-          <span className="font-mono">₹1,000</span>
-          <span className="text-brass-dim font-medium font-mono">₹{maxPrice.toLocaleString()}</span>
-        </div>
-      </div>
-
-      {/* DISTANCE TO CAMPUS */}
-      <div className="mb-5">
-        <p className="font-medium text-sm mb-3 text-ink flex items-center gap-1.5">
-          <MapPin className="w-3.5 h-3.5 text-ink-muted" />
-          Distance to Campus
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          {distanceOptions.map((d) => (
-            <button
-              key={d}
-              onClick={() => setSelectedDistance(selectedDistance === d ? "" : d)}
-              className={`text-xs px-3 py-2 rounded-md border transition-all ${
-                selectedDistance === d
-                  ? "border-brass text-brass-dim bg-brass/5 shadow-sm"
-                  : "border-line text-ink-soft hover:border-brass hover:text-brass-dim"
-              }`}
-            >
-              {d}
-            </button>
+import { preferences, types, capacity, amenities, roomLabel } from "../services/data";
+import { Field } from "./ui/Controls";
+export default function FilterSidebar({ query, change, clear }) {
+  const selected = query.get("amenities")?.split(",") || [];
+  function toggle(a) {
+    change(
+      "amenities",
+      (selected.includes(a) ? selected.filter((x) => x !== a) : [...selected, a]).join(","),
+    );
+  }
+  function select(label, key, options) {
+    return (
+      <Field label={label}>
+        <select value={query.get(key) || ""} onChange={(e) => change(key, e.target.value)}>
+          <option value="">{key === "preference" ? "All" : "Any"}</option>
+          {options.map(([value, name]) => (
+            <option key={value} value={value}>
+              {name}
+            </option>
           ))}
-        </div>
-      </div>
-
-      {/* SHARING TYPE */}
-      <div className="mb-5">
-        <p className="font-medium text-sm mb-3 text-ink flex items-center gap-1.5">
-          <Bed className="w-3.5 h-3.5 text-ink-muted" />
-          Sharing Type
-        </p>
-        <select
-          value={capacity}
-          onChange={(e) => setCapacity(e.target.value)}
-          className="input-base w-full text-sm"
-        >
-          <option value="">All</option>
-          <option>1 Sharing</option>
-          <option>2 Sharing</option>
-          <option>3 Sharing</option>
-          <option>Single Room</option>
-          <option>Shared Room</option>
-          <option>Entire Studio</option>
         </select>
+      </Field>
+    );
+  }
+  function checkbox(a) {
+    return (
+      <label className="row check" key={a}>
+        <input type="checkbox" checked={selected.includes(a)} onChange={() => toggle(a)} />
+        {a}
+      </label>
+    );
+  }
+  return (
+    <aside className="panel pad stack filters">
+      <div className="between">
+        <h3>Filters</h3>
+        <button className="link" onClick={clear}>
+          Clear all
+        </button>
       </div>
-
-      {/* AMENITIES */}
-      <div className="mb-5">
-        <p className="font-medium text-sm mb-3 text-ink">Amenities</p>
-        <div className="space-y-2">
-          {amenityOptions.map((a) => {
-            const Icon = a.icon;
-            return (
-              <label
-                key={a.label}
-                className="flex items-center gap-2.5 text-sm text-ink-soft hover:text-ink transition-colors cursor-pointer"
-              >
-                <input
-                  type="checkbox"
-                  checked={amenities.includes(a.label)}
-                  onChange={() => toggleAmenity(a.label)}
-                  className="accent-brass w-3.5 h-3.5 rounded"
-                />
-                <Icon className="w-3.5 h-3.5" />
-                {a.label}
-              </label>
-            );
-          })}
-        </div>
+      {select(
+        "Property type",
+        "type",
+        types.map((t) => [t, t]),
+      )}
+      <div className="row">
+        {["minPrice", "maxPrice"].map((k, i) => (
+          <Field
+            key={k}
+            label={i ? "Max ₹" : "Min ₹"}
+            type="number"
+            min="0"
+            placeholder={i ? "Any" : "0"}
+            value={query.get(k) || ""}
+            onChange={(e) => change(k, e.target.value)}
+          />
+        ))}
       </div>
+      {query.get("maxPrice") && Number(query.get("minPrice")) > Number(query.get("maxPrice")) && (
+        <small className="danger">Minimum exceeds maximum rent.</small>
+      )}
+      {select("Accommodation preference", "preference", Object.entries(preferences))}
+      {select(
+        "Room sharing",
+        "capacity",
+        capacity.map((t) => [t, roomLabel(t)]),
+      )}
+      <Field
+        label="Move in"
+        type="date"
+        value={query.get("start") || ""}
+        onChange={(e) => change("start", e.target.value)}
+      />
+      <Field
+        label="Move out"
+        type="date"
+        value={query.get("end") || ""}
+        onChange={(e) => change("end", e.target.value)}
+      />
+      <Field
+        label="Minimum free beds"
+        type="number"
+        min="1"
+        value={query.get("beds") || ""}
+        onChange={(e) => change("beds", e.target.value)}
+      />
+      {select("Booking mode", "mode", [
+        ["bed", "Per bed"],
+        ["exclusive", "Entire room"],
+      ])}
 
-      {/* CLEAR ALL */}
-      <button
-        onClick={clearAll}
-        className="w-full btn-secondary text-sm flex items-center justify-center gap-2"
-      >
-        <RotateCcw className="w-3.5 h-3.5" />
-        Clear All Filters
-      </button>
-
-    </div>
+      <fieldset>
+        <legend>Furnishing & amenities</legend>
+        {amenities.slice(0, 10).map(checkbox)}
+      </fieldset>
+      <details>
+        <summary>
+          More amenities ({selected.filter((a) => !amenities.slice(0, 10).includes(a)).length}{" "}
+          selected)
+        </summary>
+        {[...new Set([...amenities, ...selected])].slice(10).map(checkbox)}
+      </details>
+    </aside>
   );
 }

@@ -2,8 +2,8 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
+const generateToken = (id, version = 0) => {
+  return jwt.sign({ id, version }, process.env.JWT_SECRET, {
     expiresIn: "7d",
   });
 };
@@ -12,8 +12,13 @@ exports.register = async (req, res) => {
   try {
     const { name, email, password, phone, role, college } = req.body;
 
-    // ---- Input validation ----
-    if (!name || !email || !password) {
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !/^\S+@\S+\.\S+$/.test(email.trim())
+    )
+      return res.status(400).json({ message: "Enter a valid email and password." });
+    if (typeof name !== "string" || !name.trim() || !email || !password) {
       return res.status(400).json({
         success: false,
         message: "Name, email, and password are required",
@@ -53,7 +58,7 @@ exports.register = async (req, res) => {
       college,
     });
 
-    const token = generateToken(user._id);
+    const token = generateToken(user._id, user.sessionVersion);
 
     res.status(201).json({
       success: true,
@@ -63,6 +68,8 @@ exports.register = async (req, res) => {
         user: {
           _id: user._id,
           name: user.name,
+          gender: user.gender,
+          wishlist: user.wishlist,
           email: user.email,
           phone: user.phone,
           role: user.role,
@@ -82,7 +89,12 @@ exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // ---- Input validation ----
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !/^\S+@\S+\.\S+$/.test(email.trim())
+    )
+      return res.status(400).json({ message: "Enter a valid email and password." });
     if (!email || !password) {
       return res.status(400).json({
         success: false,
@@ -106,7 +118,7 @@ exports.login = async (req, res) => {
       });
     }
 
-    const token = generateToken(user._id);
+    const token = generateToken(user._id, user.sessionVersion);
 
     res.json({
       success: true,
@@ -116,6 +128,8 @@ exports.login = async (req, res) => {
         user: {
           _id: user._id,
           name: user.name,
+          gender: user.gender,
+          wishlist: user.wishlist,
           email: user.email,
           phone: user.phone,
           role: user.role,
@@ -170,11 +184,13 @@ exports.changePassword = async (req, res) => {
     }
 
     user.password = await bcrypt.hash(newPassword, 10);
+    user.sessionVersion = (user.sessionVersion || 0) + 1;
     await user.save();
 
     res.json({
       success: true,
       message: "Password changed successfully",
+      token: generateToken(user._id, user.sessionVersion),
     });
   } catch (error) {
     res.status(500).json({

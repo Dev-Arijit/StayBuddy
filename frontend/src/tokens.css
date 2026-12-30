@@ -1,0 +1,110 @@
+/* Each light-dark pair follows the resolved browser color scheme. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#F7F6F2, #111824);
+  --card: light-dark(#FFFFFF, #1A2433);
+  --surface: light-dark(#EFEEE9, #222E40);
+  --text: light-dark(#182338, #F2F5FA);
+  --secondary: light-dark(#526073, #B2BED0);
+  --muted: light-dark(#64748B, #94A3B8);
+  --primary: light-dark(#2456CF, #8EACFF);
+  --royal: light-dark(#1D46AD, #ADC2FF);
+  --cyan: light-dark(#0891B2, #22D3EE);
+  --wash: light-dark(#E8EEFC, #263858);
+  --border: light-dark(#DDDCD5, #344156);
+  --control-border: light-dark(#82847F, #74859C);
+  --on-primary: light-dark(#FFFFFF, #111824);
+  --link: var(--primary);
+  --focus: var(--primary);
+  --hero: var(--bg);
+  --navy: #182338;
+  --inverse: #FFFFFF;
+  --overlay: rgb(17 24 36 / 62%);
+  --photo-label: rgb(17 24 36 / 84%);
+  --photo-line: rgb(255 255 255 / 68%);
+  --success: light-dark(#166344, #86E2BB);
+  --success-bg: light-dark(#E1F4E9, #163D35);
+  --warning: light-dark(#814700, #FFD390);
+  --warning-bg: light-dark(#FFF0CE, #473419);
+  --error: light-dark(#A32736, #FFA8B0);
+  --error-bg: light-dark(#FCE6E9, #482532);
+  --danger-fill: #AD2537;
+  --danger-hover: #8E1929;
+  --accent-text: light-dark(#07657B, #83E8F8);
+  --accent-bg: light-dark(#DDF4F7, #153B4A);
+  --pending: var(--warning);
+  --pending-bg: var(--warning-bg);
+  --confirmed: var(--success);
+  --confirmed-bg: var(--success-bg);
+  --cancelled: var(--error);
+  --cancelled-bg: var(--error-bg);
+  --partial: var(--royal);
+  --partial-bg: var(--wash);
+  --full: var(--secondary);
+  --full-bg: var(--surface);
+  --cancellation-requested: light-dark(#924013, #FFC298);
+  --cancellation-requested-bg: light-dark(#FFE9D9, #4B2D22);
+
+  --family: Inter, system-ui, sans-serif;
+  --type-hero: clamp(44px, 4vw, 52px);
+  --type-page: clamp(32px, 2.6vw, 36px);
+  --type-dashboard: clamp(26px, 2.2vw, 30px);
+  --type-section: clamp(20px, 1.7vw, 24px);
+  --type-card: clamp(16px, 1.3vw, 18px);
+  --type-lead: 16px;
+  --type-body: 15px;
+  --type-ui: 14px;
+  --type-meta: 13px;
+  --type-label: 12px;
+  --regular: 400;
+  --medium: 500;
+  --semibold: 600;
+  --bold: 700;
+  --leading-body: 1.5;
+  --leading-heading: 1.2;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --gap: var(--space-5);
+  --navbar: 64px;
+  --sidebar: 240px;
+  --button: 40px;
+  --input: 42px;
+  --inset: var(--space-5);
+  --radius-sm: 8px;
+  --radius-control: 10px;
+  --radius: 12px;
+  --radius-dialog: 16px;
+  --shadow: 0 1px 3px light-dark(#1823380A, #00000026);
+  --lift: 0 4px 16px light-dark(#18233814, #00000040);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (max-width: 1023px) {
+  :root { --gap: var(--space-4); --inset: var(--space-4); }
+}
+@media (max-width: 767px) {
+  :root { --gap: var(--space-3); }
+}
+@theme inline {
+  --font-sans: var(--family);
+  --color-canvas: var(--bg);
+  --color-card: var(--card);
+  --color-surface: var(--surface);
+  --color-ink: var(--text);
+  --color-secondary: var(--secondary);
+  --color-muted: var(--muted);
+  --color-brand: var(--primary);
+  --color-brand-hover: var(--royal);
+  --color-on-brand: var(--on-primary);
+  --color-accent: var(--cyan);
+  --color-selected: var(--wash);
+  --color-border: var(--border);
+}

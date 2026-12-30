@@ -4,7 +4,7 @@ const multer = require("multer");
 const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
-  if (file.mimetype.startsWith("image/")) {
+  if (["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.mimetype)) {
     cb(null, true);
   } else {
     cb(new Error("Only image files are allowed"), false);

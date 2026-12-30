@@ -1,54 +1,95 @@
-import { createContext, useState, useEffect, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 import API from "../services/api";
-
-export const AuthContext = createContext();
-
-export const AuthProvider = ({ children }) => {
+import { useEffect } from "react";
+const AuthContext = createContext();
+export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  // Restore user on refresh
+  const [loading, setLoading] = useState(() => !!localStorage.getItem("token"));
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
+    if (!loading) return;
+    let active = true;
     const token = localStorage.getItem("token");
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-
-    API.get("/auth/me")
-      .then((res) => {
-        if (res.data.success) {
-          setUser(res.data.data);
+    API.get("/auth/me", { timeout: 10000 })
+      .then(({ data }) => {
+        if (active && localStorage.getItem("token") === token) {
+          setUser(data.data);
+          setLoading(false);
         }
       })
       .catch(() => {
-        localStorage.removeItem("token");
-      })
-      .finally(() => {
-        setLoading(false);
+        if (active && localStorage.getItem("token") === token) {
+          setFailed(true);
+          setLoading(false);
+        }
       });
-  }, []);
-
-  const login = (userData, token) => {
-    if (token) localStorage.setItem("token", token);
-    setUser(userData);
-  };
-
-  const logout = () => {
+    return () => {
+      active = false;
+    };
+  }, [loading]);
+  function login(data, token) {
+    localStorage.setItem("token", token);
+    setLoading(false);
+    setFailed(false);
+    setUser(data);
+  }
+  function logout() {
     localStorage.removeItem("token");
+    setLoading(false);
+    setFailed(false);
     setUser(null);
-  };
-
-  const updateUser = (updatedData) => {
-    setUser((prev) => ({ ...prev, ...updatedData }));
-  };
-
+  }
+  useEffect(() => {
+    function changed(e) {
+      if (e.key === "token") window.location.reload();
+    }
+    window.addEventListener("storage", changed);
+    window.addEventListener("session-expired", logout);
+    return () => {
+      window.removeEventListener("storage", changed);
+      window.removeEventListener("session-expired", logout);
+    };
+  }, []);
+  useEffect(() => {
+    if (!user?._id) return;
+    let seq = 0;
+    const refresh = async ({ detail }) => {
+      if (!["profile", "ready", "sync"].includes(detail)) return;
+      const current = ++seq;
+      try {
+        const { data } = await API.get("/auth/me");
+        if (seq === current) setUser((prev) => (prev?._id === data.data._id ? data.data : prev));
+      } catch {
+        /* Network recovery retries on reconnect. */
+      }
+    };
+    window.addEventListener("stay-update", refresh);
+    return () => {
+      seq++;
+      window.removeEventListener("stay-update", refresh);
+    };
+  }, [user?._id]);
+  function updateUser(data) {
+    setUser((prev) => (prev ? { ...prev, ...data } : null));
+  }
   return (
-    <AuthContext.Provider value={{ user, login, logout, updateUser, loading }}>
-      {!loading && children}
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        failed,
+        retry: () => {
+          setFailed(false);
+          setLoading(true);
+        },
+        login,
+        logout,
+        updateUser,
+      }}
+    >
+      {children}
     </AuthContext.Provider>
   );
-};
-
-// Convenience hook
+}
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);

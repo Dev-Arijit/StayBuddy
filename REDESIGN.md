@@ -1,0 +1,74 @@
+# StayBuddy functional upgrade
+
+## Scope and audit
+
+The earlier redesign had a property-wide availability flag, blocked dates on pending requests, accepted arbitrary owner status changes, combined cancellations with rejections and deleted referenced listings. It had no durable private chat. Authenticated marketplace navigation lacked direct dashboard access. The changes below supersede the earlier redesign notes.
+
+## Rollout
+
+1. Back up MongoDB. Stop older API instances before enabling new writes. All writers must use the same inventory rules. Do **not** run seed.js, which clears collections.
+2. Keep existing MONGO_URI, JWT_SECRET, PORT, Cloudinary and Gemini configuration. No runtime dependency changes. VITE_API_URL remains optional and defaults to http://localhost:5000/api. Configure HTTPS, production CORS origins, SPA fallback and unbuffered streaming at the host before deployment. The current server allows local development origins only.
+3. Mongoose adds fields and indexes. In deployments with automatic indexing disabled, run createIndexes on Property, Booking, Conversation, Message and NotificationRead in a controlled maintenance window after loading their models. Verify unique conversation, message retry and notification read indexes before accepting traffic. No destructive migration is required.
+4. Properties without rooms are interpreted as one room keyed main. A leading number defines capacity, otherwise capacity defaults to one. The existing rent is used per bed for new requests. Multi-bed legacy rooms also offer solo occupancy at the bed rate multiplied by capacity. An explicit room configuration takes precedence. Check ambiguous legacy capacities and rent units with owners before rollout. Old confirmed bookings without a mode reserve the whole legacy room. Old cancelled records remain cancelled. Missing historical records cannot be reconstructed.
+5. Run npm run dev in backend and frontend separately. Use node --test backend/test/workflows.test.js for the isolated unit check. For the HTTP suite start the backend **only against a fresh disposable database** on port 5189 with a throwaway JWT secret. In PowerShell set $env:STAY_TEST='isolated' then run the same test command. It writes test accounts and listings. No tests require external credentials.
+
+## Data and rules
+
+- Property.rooms holds stable IDs, room names, amenities, bed capacity, rent, allowed modes, exclusive rent, state, availability dates and maintenance dates. Property.archived hides a listing while preserving booking links. Booking stores property and room names, mode, amount, reserved beds, events, conflicts and cancellation information. User.sessionVersion invalidates prior JWTs on password change.
+- Dates are UTC half-open ranges. An undated search shows each room’s peak confirmed reservations from today onward and applies closures for today. This conservative view can hide gaps. Enter dates to check an exact stay. With only a start, the range is one day. With only an end, it starts today. Move-in must be in the future. The backend sweeps overlapping confirmed bookings, releasing departures before arrivals at the same instant. Free beds equal capacity minus peak reservations, or zero during closures. Counts are derived, never incrementally decremented. An exclusive booking reserves every bed for one tenant. A bed booking reserves one. Owner edits that conflict with open requests or stays are refused. Resolve these before archiving.
+- The monthly quote comes from room rent or the exclusive rate. When blank, exclusive rent tracks bed rent times capacity. Existing explicit rates stay fixed until edited or cleared. Each room can also have a fixed deposit per booking, defaulting to zero. The server checks expected rent and deposit against the current room on submission. Pending and confirmed quotes are preserved. There is no payment collection.
+- Pending requests can be withdrawn, declined, cancelled or confirmed. Confirmation rechecks inventory before move-in. Competing requests stay pending and receive an availability notice if capacity is lost. Students request cancellation before checkout. The booking remains confirmed until approval. Owners may cancel directly when no request is pending. Replaying a processed decision returns a conflict without changing inventory. Owners can mark a stay completed after checkout. Only completed stays qualify for reviews. No automated expiry or reminders are configured.
+- backend/inventory.js serializes writes per property via MongoDB conditional acquisition. Concurrent writes may return 409 and should be retried. An interrupted process may leave a writing token. This deliberately blocks further writes. Stop all writers, verify no operation is in progress, inspect bookings and clear only the verified stale token for the affected property before resuming. Add automated fenced recovery or replica-set transactions before a high-availability rollout.
+
+## Routes and implementation
+
+- frontend/src/App.jsx, pages/Dashboard and the role route files keep /listings, /properties and /property/:id outside the dashboard. The header includes Dashboard, Messages, Notifications and role actions. Account pages use the role sidebar with stored collapse state and a compact menu. Existing /dashboard?tab= links redirect to dedicated routes.
+- Listings, PropertyCard, FilterSidebar and PropertyDetails support date, mode and minimum-bed searches, rent units, comparison of up to three results, gallery, contact, wishlist and date-checked booking review. AddPropertyForm handles rooms in the existing six steps. OwnerProperties archives instead of physically deleting. Availability, Revenue, Bookings and both overview pages use real room and booking records. The calendar combines a date picker with stay and maintenance periods. Community.jsx provides messaging and notifications. Settings refreshes the JWT after password changes.
+- GET /api/properties supports start, end, mode, beds, capacity, amenities, type, location, minPrice and maxPrice. Discovery returns only rooms with matching capacity for the requested dates. The previous available flag is ignored. Detail and owner/me accept date ranges. POST and PUT properties accept rooms as an array or multipart JSON. DELETE archives. Existing booking POST accepts roomKey, mode, expected, expectedDeposit, checkIn, checkOut, propertyId and message. PUT /api/bookings/:id/status supports owner transitions. PUT /api/bookings/:id/cancel supports request, withdrawBooking, withdraw, approve and reject actions. Decisions and cancellation withdrawals require the current requestId. DELETE /api/bookings/:id/history hides completed or cancelled records from that student. Existing booking history and owner stats remain available.
+- The public POST /api/community/support endpoint validates and stores contact requests in MongoDB (supportrequests) and returns a reference ID. Arrange staff access, retention and follow-up before launch. This endpoint does not forward email.
+- backend/community.js adds authenticated GET and POST /api/community/threads and /threads/:id under that prefix, PUT /threads/:id/read, GET and PUT /notifications and GET /stream. Students can initiate contact about a property. Both parties can start from a booking. Membership is checked server-side. Messages use a per-sender retry key and 40-message history pages. Read receipts are persisted. Booking events, conflict notices and messages are durable notification sources. Read markers are separate. No second delivery write is required to preserve the event.
+- backend/live.js sends invalidation events through authenticated fetch streams. Reconnect, periodic reauthentication and 30-second visible-page refresh recover missed updates. Private content is fetched through authorized HTTP requests. Live delivery is process-local. Use shared pub/sub for multiple instances. POST throttling is in-memory per IP and route group. The API limits image types and sizes. Add distributed throttling, file content validation, production monitoring and independent security review before public use.
+
+## Inventory and cancellation rollout
+
+- Run node auditInventory.js from backend with the intended MONGO_URI. Optionally pass start and checkout dates as YYYY-MM-DD. The report uses read-only queries and the same calculation as discovery. It does not create indexes or change records. Owner closures remain authoritative. Check any missing references, ownership conflicts or overcapacity before making manual corrections.
+- Property.rooms now stores preference (boys, girls or coed) and autoExclusive. Existing unclassified rooms remain unspecified. New rooms require a preference. User.gender is optional and self-reported. A matching value is required for a restricted booking and checked again at owner acceptance. There is no public roommate identity sharing. Current listing classifications can change independently of existing contracts.
+- Booking retains preference at request, cancellation state, an array of requests with reasons and decisions, and hiddenByStudentAt. The booking, cancellation outcome and notification event are saved in the same document under the property lock. Check the new property ownership, cancellation and visible history indexes when deploying.
+- The owner route /owner/availability redirects to /owner/analytics. The combined page and My properties use owner-scoped stay projections. Bed icons show capacity counts. No physical bed numbers exist in the data.
+- Server-sent events carry invalidations. Guests subscribe to /api/community/inventory for public changes. Authenticated users use /api/community/stream with additional targeted events. Views refetch through role-checked APIs, sharing requests within each update. A foreground refresh, reconnect and 30-second polling provide recovery.
+
+## Files changed in this workflow update
+
+- Backend services and tests — inventory.js, auditInventory.js, community.js, live.js, test/workflows.test.js
+- Backend models — Booking.js, Property.js, User.js
+- Backend controllers — aiController.js, authController.js, bookingController.js, propertyController.js, userController.js
+- Backend routes — bookingRoutes.js
+- Frontend core — services/data.js, context/AuthContext.jsx, index.css
+- Frontend pages — Dashboard.jsx, Info.jsx, Listings.jsx, PropertyDetails.jsx
+- Frontend components — AIChatbot.jsx, Community.jsx, FilterSidebar.jsx, PropertyCard.jsx, RoomAvailability.jsx
+- Dashboard components — AddPropertyForm.jsx, Availability.jsx, BookingActions.jsx, Bookings.jsx, DashboardLayout.jsx, DashboardOverview.jsx, OwnerProperties.jsx, ProfilePage.jsx, Revenue.jsx
+- Documentation — REDESIGN.md
+
+## Verification and limits
+
+Chrome with a disposable MongoDB and the actual Express API passed signup, listing creation, comparison, standalone discovery, role navigation, private chat and reload, exclusive request, live approval and cancellation with availability restored. 41 route cases × 5 widths × 2 themes produced no detected document overflow. Separate checks covered invalid JWT, invalid forms, forced network failure and retry, empty results and browser Back. The API suite covered shared capacity, exclusive pricing, simultaneous acceptance, adjacency, cancellation, duplicate requests, maintenance, multiple rooms, protected archiving, authorization, notifications, message retry and password invalidation. ESLint and the production build passed. The browser matrix checks rendering and width, not complete visual or accessibility certification.
+
+[Live messages](docs/redesign/chat.png) · [Availability](docs/redesign/calendar.png)
+
+Live Cloudinary, Gemini, production infrastructure, cross-browser and screen-reader checks remain unverified. Password recovery is support guidance only. No email verification, automated reminders, moderation queue, booking-mode conversion, typing indicators or presence service was added. Confirm the support mailbox and review legal copy. Notifications are currently read as a full feed, and search paginates in the browser. Load-test larger inventories, add server pagination and replace local token storage with an audited deployment-specific session strategy before public rollout.
+
+## Earlier visual redesign
+
+## Screenshot review
+
+The public hero follows the campus photography reference with a light or dark surface and a single search action. The portals use separate navigation and role-specific summaries. Data shown in these QA screenshots belongs to the disposable test environment only. No fixture data ships in the application.
+
+[Home](docs/redesign/home-1440-light.webp) · [Dark](docs/redesign/home-1440-dark.webp) · [Mobile](docs/redesign/home-390-light.webp) · [Login](docs/redesign/login-1440-light.webp) · [Gallery](docs/redesign/details.webp) · [Student](docs/redesign/student-1440-dark.webp) · [Owner](docs/redesign/owner-1440-light.webp) · [Tablet editor](docs/redesign/owner-properties-add-768-dark.webp)
+
+## Marketing assets
+
+The built-in image generator created the campus image and category sheet. These were optimized as `frontend/public/campus.webp`, `Room.webp`, `PG.webp`, `Hostel.webp` and `Apartment.webp`. Listing photos come exclusively from property records. Final prompts follow.
+
+1. Photorealistic-natural. Wide panoramic 2.25:1 architectural photograph for a student housing website hero. Sunny lush modern Indian university campus with a beautiful contemporary white and warm teak 4-storey apartment building with glass balconies, a few potted plants, saturated deep teal windows, realistic deep shadows, rich blue sky with sparse soft white clouds and green tree foliage framing top right. Striking low angle architectural composition. Building dominates RIGHT HALF, corner at 74% x, roof line near top with margin, lower floors and path at bottom, left half OPEN pale blue sky with distant trees on horizon, no buildings on left, space for copy. Editorial travel photography, welcoming, crisp sunlit detail. No text, no signage, no logos, no graphics, no UI, no people.
+
+2. Photorealistic-natural. Make a single 3:2 landscape photography contact sheet for the category navigation of a student housing website. Precisely 2x2 equal quadrant grid of four different editorial real estate photos edge-to-edge, NO gutters, NO text, NO margins. Top left: cozy single student bedroom, navy duvet, pale oak desk, books and sunlit window left, indoor plant. Top right: inviting sunny paying guest room, two side-by-side neatly made single beds with sage green throws, warm wood furnishings. Bottom left: clean hostel dorm with wooden bunk beds, white and blue bedding, bright windows. Bottom right: airy modern small apartment living room with cream couch, cushions, coffee table, plants, balcony. Contemporary Indian campus accommodation, warm natural daylight, beautiful composition, realistic, no people. No overlays or labels.

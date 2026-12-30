@@ -1,55 +1,112 @@
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
-
-export default function DashboardLayout({ sidebar, children }) {
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <div className="flex min-h-[calc(100vh-57px)] bg-paper relative">
-
-      {/* Mobile Sidebar Toggle */}
-      <div className="md:hidden bg-paper-card border-b border-line p-3 flex justify-between items-center fixed top-[57px] w-full z-20">
-        <span className="text-sm font-semibold text-ink">Menu</span>
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="text-ink-soft focus:outline-none focus:ring-2 focus:ring-brass rounded-md p-1.5 hover:bg-paper-warm transition-colors"
-          aria-label="Toggle sidebar"
-        >
-          {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
-      </div>
-
-      {/* Mobile Overlay */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-felt/40 backdrop-blur-sm z-20 md:hidden"
-            onClick={() => setIsOpen(false)}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Sidebar — dark felt directory sidebar */}
-      <aside
-        className={`fixed md:sticky top-[57px] left-0 z-30 w-[220px] bg-felt border-r border-felt-soft px-4 py-4 transition-transform transform ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        } md:translate-x-0 h-[calc(100vh-57px)] overflow-y-auto shrink-0`}
+import { MessageSquare, PanelLeft, CalendarCheck } from "lucide-react";
+import { useData } from "../../services/data";
+import { createElement } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import {
+  LayoutDashboard,
+  CalendarDays,
+  Heart,
+  UserRound,
+  Settings,
+  LogOut,
+  Bell,
+  Plus,
+  ChartColumn,
+  Building2,
+  CircleHelp,
+  Compass,
+  Menu,
+} from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+export default function DashboardLayout({ owner, children }) {
+  const { logout, user } = useAuth(),
+    { pathname } = useLocation(),
+    navigate = useNavigate();
+  const base = "/" + user.role;
+  const [mini, setMini] = useState(() => localStorage.getItem("sidebar") === "mini");
+  const counts = useData("/community/notifications").data;
+  const links = [
+    ["", "Dashboard", LayoutDashboard],
+    ...(owner
+      ? [
+          ["/properties", "My properties", Building2],
+          ["/properties/add", "Add property", Plus],
+        ]
+      : [["/saved", "Saved properties", Heart]]),
+    ["/bookings", owner ? "Booking requests" : "My bookings", CalendarDays],
+    ...(owner
+      ? [
+          ["/confirmed", "Confirmed bookings", CalendarCheck],
+          ["/analytics", "Listing Performance & Availability", ChartColumn],
+        ]
+      : []),
+    ["/messages", "Messages", MessageSquare],
+    ["/notifications", "Notifications", Bell],
+    ["/profile", "My profile", UserRound],
+    ["/settings", "Settings", Settings],
+  ];
+  const nav = (
+    <nav className="sideNav">
+      <button
+        className="collapseSide"
+        title="Toggle sidebar"
+        onClick={() => {
+          localStorage.setItem("sidebar", mini ? "full" : "mini");
+          setMini(!mini);
+        }}
       >
-        <div onClick={() => setIsOpen(false)}>
-          {sidebar}
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <main className="flex-1 mt-12 md:mt-0 w-full min-w-0">
-        <div className="p-4 md:px-6 md:py-5 max-w-6xl mx-auto">
-          {children}
-        </div>
-      </main>
+        <PanelLeft /> Sidebar
+      </button>
+      <small>{owner ? "Owner portal" : "Student portal"}</small>
+      <Link title="Explore properties" to="/listings">
+        <Compass />
+        Explore properties
+      </Link>
+      {links.map(([path, title, Icon]) => (
+        <NavLink
+          aria-label={title}
+          title={title}
+          key={path}
+          end={path === "" || path === "/properties"}
+          to={base + path}
+        >
+          {createElement(Icon)}
+          {title}
+          {!!counts?.messages && path === "/messages" && <b>{counts.messages}</b>}
+          {!!(counts?.pending || counts?.cancellations) && path === "/bookings" && (
+            <b>{counts.pending + counts.cancellations}</b>
+          )}
+        </NavLink>
+      ))}
+      <hr />
+      <Link title="Help" to="/help">
+        <CircleHelp />
+        Help & support
+      </Link>
+      <button
+        title="Sign out"
+        onClick={() => {
+          logout();
+          navigate("/");
+        }}
+      >
+        <LogOut />
+        Sign out
+      </button>
+    </nav>
+  );
+  return (
+    <div className={"portal " + (mini ? "mini " : "") + (owner ? "management" : "")}>
+      <aside>{nav}</aside>
+      <details className="compact" key={pathname}>
+        <summary className="row">
+          <Menu />
+          Dashboard menu
+        </summary>
+        {nav}
+      </details>
+      <div className="workspace">{children}</div>
     </div>
   );
 }

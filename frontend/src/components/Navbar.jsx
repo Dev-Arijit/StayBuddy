@@ -1,137 +1,174 @@
-import { Link, useLocation } from "react-router-dom";
-import { useContext, useState } from "react";
-import { AuthContext } from "../context/AuthContext";
-import ProfileDropdown from "./ProfileDropdown";
-import { Bell, Menu, X } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-
-export default function Navbar() {
-  const { user } = useContext(AuthContext);
-  const location = useLocation();
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  const isActive = (path) => location.pathname === path;
-
-  const navLinks = [
-    { to: "/", label: "Home" },
-    { to: "/listings", label: "Room Directory" },
-    ...(user ? [{ to: "/dashboard", label: "Dashboard" }] : []),
-  ];
-
+import { useEffect } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import {
+  MessageSquare,
+  Plus,
+  Menu,
+  ChevronDown,
+  LogOut,
+  LayoutDashboard,
+  UserRound,
+  Bell,
+  Settings,
+} from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { useData, useLive, markNotification } from "../services/data";
+import { useToast } from "../context/ToastContext";
+import Theme from "./Theme";
+import Brand from "./Brand";
+export default function Navbar({ auth }) {
+  const { user, logout } = useAuth(),
+    navigate = useNavigate();
+  const toast = useToast();
+  const online = useLive(user?._id);
+  const counts = useData(user ? "/community/notifications" : null).data;
+  useEffect(() => {
+    function close(e) {
+      document.querySelectorAll("details.drop[open]").forEach((el) => {
+        if (e.key === "Escape" || !el.contains(e.target) || e.target.closest("a, button")) {
+          el.open = false;
+          if (e.key === "Escape") el.querySelector("summary").focus();
+        }
+      });
+    }
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("click", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, []);
+  const links = (
+    <>
+      <NavLink to="/">Home</NavLink>
+      <NavLink to="/listings">Explore properties</NavLink>
+      {user ? (
+        <>
+          <NavLink to={"/" + user.role} end>
+            Dashboard
+          </NavLink>
+          {user.role === "owner" && (
+            <Link className="btn addProperty" to="/owner/properties/add">
+              <Plus aria-hidden="true" />
+              Add property
+            </Link>
+          )}
+        </>
+      ) : (
+        <>
+          <NavLink to="/how-it-works">How it works</NavLink>
+          <NavLink to="/owners">For owners</NavLink>
+        </>
+      )}
+    </>
+  );
   return (
-    <nav className="sticky top-0 z-50 bg-felt border-b border-felt-soft">
-      <div className="max-w-7xl mx-auto px-5 lg:px-6 py-2.5">
-        <div className="flex justify-between items-center">
-
-          {/* Brand */}
-          <Link to="/" className="text-xl font-bold tracking-tight flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-stamp rounded-sm flex items-center justify-center border border-stamp-deep">
-              <span className="text-white text-sm font-extrabold font-mono">S</span>
-            </div>
-            <span className="text-white font-heading">Stay<span className="text-brass-light">Buddy</span></span>
+    <header>
+      <a href="#content" className="skip">
+        Skip to content
+      </a>
+      <div className="containerX between top">
+        <Brand />
+        {!auth && <nav className="desktop">{links}</nav>}
+        {user && !auth && (
+          <Link className="link mobileDash" to={"/" + user.role}>
+            Dashboard
           </Link>
-
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-1">
-            {navLinks.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className={`text-sm font-medium transition-colors relative px-3.5 py-2 rounded-md ${
-                  isActive(link.to)
-                    ? "text-brass-light bg-white/[0.08]"
-                    : "text-white/70 hover:text-white hover:bg-white/[0.05]"
-                }`}
-              >
-                {link.label}
-                {isActive(link.to) && (
-                  <motion.div
-                    layoutId="nav-indicator"
-                    className="absolute -bottom-[11px] left-3 right-3 h-[2px] bg-brass rounded-full"
-                  />
-                )}
-              </Link>
-            ))}
-          </div>
-
-          {/* Right Side */}
-          <div className="hidden md:flex items-center gap-3">
-            {!user && (
+        )}
+        <div className="row">
+          <Theme />
+          {!auth &&
+            (user ? (
               <>
-                <Link to="/login" className="text-sm text-white/70 hover:text-white transition-colors font-medium px-3 py-2">
-                  Sign In
+                <Link
+                  className="icon counter"
+                  aria-label="Messages"
+                  title={online ? "Messages · Connected" : "Messages · Reconnecting"}
+                  to={"/" + user.role + "/messages"}
+                >
+                  <MessageSquare />
+                  {counts?.messages > 0 && <sup>{counts.messages}</sup>}
                 </Link>
-                <Link to="/register" className="text-sm bg-stamp hover:bg-stamp-deep text-white font-semibold px-4 py-2 rounded-md transition-colors">
-                  List Your Room
+                <details className="drop">
+                  <summary className="icon counter" aria-label="Notifications">
+                    <Bell />
+                    {counts?.unread > 0 && <sup>{counts.unread}</sup>}
+                  </summary>
+                  <div className="pop notices">
+                    {counts?.list.slice(0, 3).map((n) => (
+                      <Link
+                        key={n.id}
+                        onClick={() => {
+                          if (!n.read)
+                            markNotification(n.id).catch(() =>
+                              toast.error("Couldn’t mark notification as read."),
+                            );
+                        }}
+                        to={"/" + user.role + n.path}
+                      >
+                        {n.read ? "" : "• "}
+                        {n.text}
+                      </Link>
+                    ))}
+                    <Link to={"/" + user.role + "/notifications"} className="link">
+                      All notifications
+                    </Link>
+                  </div>
+                </details>
+                <details className="drop">
+                  <summary className="row" aria-label="Account">
+                    <b className="avatar">{user.name[0]}</b>
+                    <ChevronDown />
+                  </summary>
+                  <div className="pop">
+                    <Link to={"/" + user.role}>
+                      <LayoutDashboard />
+                      Dashboard
+                    </Link>
+                    <Link to={"/" + user.role + "/profile"}>
+                      <UserRound />
+                      My profile
+                    </Link>
+                    <Link to={"/" + user.role + "/settings"}>
+                      <Settings />
+                      Settings
+                    </Link>
+                    <button
+                      onClick={() => {
+                        logout();
+                        navigate("/");
+                      }}
+                    >
+                      <LogOut />
+                      Sign out
+                    </button>
+                  </div>
+                </details>
+              </>
+            ) : (
+              <>
+                <Link className="login" to="/login">
+                  Log in
+                </Link>
+                <Link className="btn" to="/signup">
+                  Sign up
                 </Link>
               </>
-            )}
-
-            {user && (
-              <div className="flex items-center gap-2">
-                <button
-                  className="w-9 h-9 rounded-md flex items-center justify-center text-white/50 hover:text-white hover:bg-white/[0.08] transition-colors relative"
-                  aria-label="Notifications"
-                >
-                  <Bell className="w-[18px] h-[18px]" />
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-stamp rounded-full border-2 border-felt" />
-                </button>
-                <ProfileDropdown />
-              </div>
-            )}
-          </div>
-
-          {/* Mobile Hamburger */}
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="md:hidden text-white/70 hover:text-white transition-colors w-9 h-9 flex items-center justify-center rounded-md hover:bg-white/[0.08]"
-            aria-label="Toggle menu"
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+            ))}
+          {!auth && (
+            <details className="drop compact">
+              <summary aria-label="Navigation" className="icon">
+                <Menu />
+              </summary>
+              <nav className="pop">
+                {links}
+                <Link to="/contact">Contact</Link>
+                {!user && <Link to="/login">Log in</Link>}
+              </nav>
+            </details>
+          )}
         </div>
       </div>
-
-      {/* Mobile Menu */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: "easeInOut" }}
-            className="md:hidden overflow-hidden border-t border-felt-soft"
-          >
-            <div className="px-5 py-4 space-y-1 bg-felt">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  onClick={() => setMobileOpen(false)}
-                  className={`block text-sm py-2.5 px-3.5 rounded-md font-medium transition-colors ${
-                    isActive(link.to)
-                      ? "bg-white/[0.08] text-brass-light"
-                      : "text-white/70 hover:bg-white/[0.05] hover:text-white"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              ))}
-              {!user && (
-                <div className="flex gap-3 pt-3 border-t border-felt-soft mt-3">
-                  <Link to="/login" onClick={() => setMobileOpen(false)} className="btn-secondary text-sm flex-1 text-center !text-white/70 !border-white/20 hover:!text-white">Sign In</Link>
-                  <Link to="/register" onClick={() => setMobileOpen(false)} className="btn-primary text-sm flex-1 text-center">List Your Room</Link>
-                </div>
-              )}
-              {user && (
-                <div className="pt-3 border-t border-felt-soft mt-3">
-                  <ProfileDropdown />
-                </div>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </nav>
+    </header>
   );
 }

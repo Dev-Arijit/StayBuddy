@@ -18,7 +18,7 @@ const reviewSchema = new mongoose.Schema(
       trim: true,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const propertySchema = new mongoose.Schema(
@@ -35,6 +35,28 @@ const propertySchema = new mongoose.Schema(
     description: { type: String },
     amenities: [{ type: String }],
     images: [{ type: String }], // Cloudinary URLs
+    archived: Boolean,
+    writing: { type: String, select: false },
+    rooms: [
+      {
+        _id: false,
+        key: String,
+        name: String,
+        beds: Number,
+        rent: Number,
+        exclusive: Number,
+        autoExclusive: Boolean,
+        preference: { type: String, enum: ["boys", "girls", "coed"] },
+        deposit: { type: Number, min: 0, default: 0 },
+        mode: String,
+        amenities: [String],
+        state: String,
+        from: String,
+        until: String,
+        maintenanceFrom: String,
+        maintenanceUntil: String,
+      },
+    ],
     available: { type: Boolean, default: true },
     owner: {
       type: mongoose.Schema.Types.ObjectId,
@@ -53,9 +75,10 @@ const propertySchema = new mongoose.Schema(
       default: 0,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
+propertySchema.index({ owner: 1, archived: 1, createdAt: -1 });
 // Virtual: average rating
 propertySchema.virtual("avgRating").get(function () {
   if (!this.reviews || this.reviews.length === 0) return 0;

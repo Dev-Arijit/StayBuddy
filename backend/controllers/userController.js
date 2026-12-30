@@ -1,30 +1,25 @@
+const { hydrate } = require("../inventory");
+const { emit } = require("../live");
+const Property = require("../models/Property");
 const User = require("../models/User");
 
 // -------- TOGGLE WISHLIST --------
 
 exports.toggleWishlist = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id);
+    if (req.user.role !== "student") return res.status(403).json({ message: "Students only" });
     const propertyId = req.params.id;
-
-    const index = user.wishlist.findIndex((id) => id.toString() === propertyId);
-
-    let added;
-    if (index === -1) {
-      user.wishlist.push(propertyId);
-      added = true;
-    } else {
-      user.wishlist.splice(index, 1);
-      added = false;
-    }
-
-    await user.save();
-
-    res.json({
-      success: true,
-      added,
-      data: user.wishlist,
-    });
+    const saved = req.user.wishlist.some((id) => String(id) === propertyId);
+    const added = typeof req.body?.saved === "boolean" ? req.body.saved : !saved;
+    if (added && !(await Property.exists({ _id: propertyId, archived: { $ne: true } })))
+      return res.status(404).json({ message: "Property unavailable" });
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      added ? { $addToSet: { wishlist: propertyId } } : { $pull: { wishlist: propertyId } },
+      { returnDocument: "after" },
+    );
+    emit("profile", user._id);
+    res.json({ success: true, added, data: user.wishlist });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -52,22 +47,23 @@ exports.addRecentlyViewed = async (req, res) => {
 // -------- STUDENT DASHBOARD DATA --------
 
 exports.getStudentDashboard = async (req, res) => {
+  if (req.user.role !== "student") return res.status(403).json({ message: "Students only" });
   try {
     const user = await User.findById(req.user._id)
       .populate({
         path: "wishlist",
-        populate: { path: "owner", select: "name phone" },
+        populate: { path: "owner", select: "name" },
       })
       .populate({
         path: "recentlyViewed",
-        populate: { path: "owner", select: "name phone" },
+        populate: { path: "owner", select: "name" },
       });
 
     res.json({
       success: true,
       data: {
-        wishlist: user.wishlist,
-        recentlyViewed: user.recentlyViewed,
+        wishlist: await hydrate(user.wishlist),
+        recentlyViewed: await hydrate(user.recentlyViewed),
       },
     });
   } catch (err) {
@@ -80,6 +76,26 @@ exports.getStudentDashboard = async (req, res) => {
 exports.updateProfile = async (req, res) => {
   try {
     const { name, email, phone, college, bio } = req.body;
+    for (const [value, max, label] of [
+      [name, 150, "name"],
+      [email, 150, "email"],
+      [phone, 20, "phone"],
+      [college, 150, "college"],
+      [bio, 500, "bio"],
+    ]) {
+      if (value !== undefined && (typeof value !== "string" || value.length > max))
+        return res
+          .status(400)
+          .json({ message: "Check your " + label + " (maximum " + max + " characters)." });
+    }
+    if (name !== undefined && !name.trim())
+      return res.status(400).json({ message: "Enter your name." });
+    if (email !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      return res.status(400).json({ message: "Enter a valid email address." });
+    if (phone && (!/^[+0-9 ()-]+$/.test(phone) || phone.replace(/\D/g, "").length < 7))
+      return res
+        .status(400)
+        .json({ message: "Include at least seven digits in your phone number." });
 
     const user = await User.findById(req.user._id);
 
@@ -94,6 +110,11 @@ exports.updateProfile = async (req, res) => {
       }
     }
 
+    if (req.body.gender !== undefined) {
+      if (user.role !== "student" || !["", "male", "female", "other"].includes(req.body.gender))
+        return res.status(400).json({ message: "Invalid profile selection." });
+      user.gender = req.body.gender;
+    }
     if (name) user.name = name;
     if (email) user.email = email;
     if (phone !== undefined) user.phone = phone;
@@ -101,7 +122,8 @@ exports.updateProfile = async (req, res) => {
     if (bio !== undefined) user.bio = bio;
 
     await user.save();
-
+    emit("profile", user._id);
+    if (name && name !== req.user.name) emit("names");
     res.json({
       success: true,
       message: "Profile updated successfully",
@@ -113,6 +135,7 @@ exports.updateProfile = async (req, res) => {
         role: user.role,
         college: user.college,
         bio: user.bio,
+        gender: user.gender,
         avatar: user.avatar,
       },
     });

@@ -1,3 +1,5 @@
+const { hydrate, searchRange, guard, configure, check, locked } = require("../inventory");
+const { emit } = require("../live");
 const Property = require("../models/Property");
 const Booking = require("../models/Booking");
 const cloudinary = require("../config/cloudinary");
@@ -6,83 +8,99 @@ const cloudinary = require("../config/cloudinary");
 GET ALL PROPERTIES
 Public — supports filtering by location, price, capacity, amenities, type, available
 */
-exports.getAllProperties = async (req, res) => {
-  try {
-    const { location, minPrice, maxPrice, capacity, amenities, type, available } = req.query;
-
-    let query = {};
-
-    // LOCATION SEARCH
-    if (location) {
-      query.$or = [
-        { location: { $regex: location, $options: "i" } },
-        { title: { $regex: location, $options: "i" } },
-      ];
+async function search(filters) {
+  const { location, minPrice, maxPrice, capacity, amenities, type, mode, start, end, beds } =
+    filters;
+  const query = { archived: { $ne: true } };
+  if (type) query.type = String(type);
+  if (location)
+    query.$or = ["location", "title"].map((k) => ({
+      [k]: {
+        $regex: String(location)
+          .slice(0, 120)
+          .replace(/[.*+?^${}()|[\]\\]/g, (ch) => "\\" + ch),
+        $options: "i",
+      },
+    }));
+  check(!location || typeof location === "string", "Invalid location");
+  const list = await hydrate(
+    await Property.find(query).populate("owner", "name").sort({ createdAt: -1 }),
+    searchRange(start, end),
+  );
+  const data = [];
+  for (const p of list) {
+    if (!p.available) continue;
+    const offers = [];
+    for (const r of p.rooms) {
+      if (filters.preference && filters.preference !== r.preference) continue;
+      if (
+        capacity &&
+        !(parseInt(capacity)
+          ? r.beds === parseInt(capacity)
+          : capacity === "Shared Room"
+            ? r.beds > 1
+            : r.beds === 1)
+      )
+        continue;
+      if (beds && r.free < Number(beds)) continue;
+      if (
+        amenities &&
+        !String(amenities)
+          .split(",")
+          .every((a) => [...p.amenities, ...r.amenities].includes(a))
+      )
+        continue;
+      for (const { mode: m, price, available } of r.options) {
+        if (!available || (mode && m !== mode)) continue;
+        if ((minPrice && price < Number(minPrice)) || (maxPrice && price > Number(maxPrice)))
+          continue;
+        offers.push({ price, mode: m, room: r });
+      }
     }
-
-    // PRICE RANGE
-    if (minPrice || maxPrice) {
-      query.price = {};
-      if (minPrice) query.price.$gte = Number(minPrice);
-      if (maxPrice) query.price.$lte = Number(maxPrice);
+    if (offers.length) {
+      p.offer = offers.sort((a, b) => a.price - b.price)[0];
+      p.price = p.offer.price;
+      p.rooms = p.rooms.filter((r) => offers.some((o) => o.room.key === r.key));
+      data.push(p);
     }
-
-    // SHARING TYPE
-    if (capacity) {
-      query.capacity = capacity;
-    }
-
-    // PROPERTY TYPE
-    if (type) {
-      query.type = type;
-    }
-
-    // AVAILABILITY
-    if (available !== undefined) {
-      query.available = available === "true";
-    }
-
-    // AMENITIES
-    if (amenities) {
-      const amenityArray = amenities.split(",").map((a) => a.trim());
-      query.amenities = { $all: amenityArray };
-    }
-
-    const properties = await Property.find(query)
-      .populate("owner", "name phone email")
-      .sort({ createdAt: -1 });
-
-    res.json({
-      success: true,
-      message: "Properties fetched successfully",
-      data: properties,
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
   }
-};
-
+  return data;
+}
+exports.search = search;
+exports.getAllProperties = async (req, res) =>
+  res.json({ success: true, data: await search(req.query) });
 /*
 GET SINGLE PROPERTY
 Public — increments view count atomically
 */
 exports.getPropertyById = async (req, res) => {
   try {
-    const property = await Property.findByIdAndUpdate(
-      req.params.id,
-      { $inc: { views: 1 } },
-      { new: true }
-    )
-      .populate("owner", "name phone email")
-      .populate("reviews.user", "name avatar");
+    const property = req.query.refresh
+      ? await Property.findById(req.params.id)
+          .populate("owner", "name")
+          .populate("reviews.user", "name avatar")
+      : await Property.findByIdAndUpdate(
+          req.params.id,
+          { $inc: { views: 1 } },
+          { returnDocument: "after" },
+        )
+          .populate("owner", "name")
+          .populate("reviews.user", "name avatar");
 
     if (!property) {
       return res.status(404).json({ success: false, message: "Property not found" });
     }
 
-    res.json({ success: true, message: "Property fetched successfully", data: property });
+    res.json({
+      success: true,
+      message: "Property fetched successfully",
+      data: (await hydrate([property], searchRange(req.query.start, req.query.end)))[0],
+    });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.status || 400).json({
+      success: false,
+      message: error.status ? error.message : "Check listing details and try again.",
+    });
   }
 };
 
@@ -105,30 +123,38 @@ exports.createProperty = async (req, res) => {
           (error, result) => {
             if (error) reject(error);
             else resolve(result);
-          }
+          },
         );
         stream.end(file.buffer);
       });
       imageUrls.push(uploadResult.secure_url);
     }
 
-    const property = await Property.create({
+    const property = new Property({
       title: req.body.title,
       location: req.body.location,
       price: req.body.price,
       capacity: req.body.capacity,
       type: req.body.type || "Room",
+      available:
+        req.body.available === undefined ||
+        req.body.available === "true" ||
+        req.body.available === true,
       description: req.body.description,
       amenities: Array.isArray(req.body.amenities)
         ? req.body.amenities
         : req.body.amenities
-        ? [req.body.amenities]
-        : [],
+          ? [req.body.amenities]
+          : [],
       images: imageUrls,
       owner: req.user._id,
     });
 
-    const populated = await Property.findById(property._id).populate("owner", "name phone email");
+    configure(property, req.body.rooms);
+    check(property.price > 0, "Invalid rent");
+    await property.save();
+    emit("inventory");
+    const populated = await Property.findById(property._id).populate("owner", "name");
 
     res.status(201).json({
       success: true,
@@ -136,8 +162,11 @@ exports.createProperty = async (req, res) => {
       data: populated,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ success: false, message: error.message });
+    if (!error.status) console.error(error.name);
+    res.status(error.status || 400).json({
+      success: false,
+      message: error.status ? error.message : "Check listing details and try again.",
+    });
   }
 };
 
@@ -159,19 +188,24 @@ exports.updateProperty = async (req, res) => {
 
     if (req.body.title !== undefined) property.title = req.body.title;
     if (req.body.location !== undefined) property.location = req.body.location;
-    if (req.body.price !== undefined) property.price = req.body.price;
-    if (req.body.capacity !== undefined) property.capacity = req.body.capacity;
+    if (!property.rooms.length && !req.body.rooms) {
+      if (req.body.price !== undefined) property.price = req.body.price;
+      if (req.body.capacity !== undefined) property.capacity = req.body.capacity;
+    }
     if (req.body.type !== undefined) property.type = req.body.type;
     if (req.body.description !== undefined) property.description = req.body.description;
-    if (req.body.available !== undefined) property.available = req.body.available === "true" || req.body.available === true;
+    if (req.body.available !== undefined)
+      property.available = req.body.available === "true" || req.body.available === true;
 
-    if (req.body.amenities) {
+    if (req.body.amenities === "") {
+      property.amenities = [];
+    } else if (req.body.amenities) {
       property.amenities = Array.isArray(req.body.amenities)
         ? req.body.amenities
         : [req.body.amenities];
     }
 
-    let existingImages = [];
+    let existingImages = property.images;
     if (req.body.existingImages) {
       try {
         existingImages = JSON.parse(req.body.existingImages);
@@ -188,23 +222,35 @@ exports.updateProperty = async (req, res) => {
           (error, result) => {
             if (error) reject(error);
             else resolve(result);
-          }
+          },
         );
         stream.end(file.buffer);
       });
       newImages.push(uploadResult.secure_url);
     }
 
+    check(
+      Array.isArray(existingImages) &&
+        existingImages.every((url) => property.images.includes(url)) &&
+        existingImages.length + newImages.length <= 6,
+      "Invalid photos",
+    );
     property.images = [...existingImages, ...newImages];
+    configure(property, req.body.rooms);
+    check(property.price > 0, "Invalid rent");
+    await guard(property);
 
     await property.save();
 
-    const populated = await Property.findById(property._id).populate("owner", "name phone email");
+    const populated = await Property.findById(property._id).populate("owner", "name");
 
     res.json({ success: true, message: "Property updated successfully", data: populated });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ success: false, message: error.message });
+    if (!error.status) console.error(error.name);
+    res.status(error.status || 400).json({
+      success: false,
+      message: error.status ? error.message : "Check listing details and try again.",
+    });
   }
 };
 
@@ -224,11 +270,17 @@ exports.deleteProperty = async (req, res) => {
       return res.status(403).json({ success: false, message: "Not authorized" });
     }
 
-    await property.deleteOne();
+    property.archived = true;
+    property.available = false;
+    await guard(property);
+    await property.save();
 
     res.json({ success: true, message: "Property deleted successfully" });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.status || 400).json({
+      success: false,
+      message: error.status ? error.message : "Check listing details and try again.",
+    });
   }
 };
 
@@ -242,17 +294,20 @@ exports.getMyProperties = async (req, res) => {
       return res.status(403).json({ success: false, message: "Only owners can access this route" });
     }
 
-    const properties = await Property.find({ owner: req.user._id })
-      .populate("owner", "name phone email")
+    const properties = await Property.find({ owner: req.user._id, archived: { $ne: true } })
+      .populate("owner", "name")
       .sort({ createdAt: -1 });
 
     res.json({
       success: true,
       message: "Owner properties fetched successfully",
-      data: properties,
+      data: await hydrate(properties, searchRange(req.query.start, req.query.end), req.user._id),
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.status || 400).json({
+      success: false,
+      message: error.status ? error.message : "Check listing details and try again.",
+    });
   }
 };
 
@@ -265,7 +320,7 @@ exports.incrementContactClick = async (req, res) => {
     const property = await Property.findByIdAndUpdate(
       req.params.id,
       { $inc: { contactClicks: 1 } },
-      { new: true }
+      { returnDocument: "after" },
     );
 
     if (!property) {
@@ -274,7 +329,10 @@ exports.incrementContactClick = async (req, res) => {
 
     res.json({ success: true });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.status || 400).json({
+      success: false,
+      message: error.status ? error.message : "Check listing details and try again.",
+    });
   }
 };
 
@@ -295,6 +353,7 @@ exports.toggleAvailability = async (req, res) => {
     }
 
     property.available = !property.available;
+    await guard(property);
     await property.save();
 
     res.json({
@@ -303,7 +362,10 @@ exports.toggleAvailability = async (req, res) => {
       data: { available: property.available },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.status || 400).json({
+      success: false,
+      message: error.status ? error.message : "Check listing details and try again.",
+    });
   }
 };
 
@@ -328,7 +390,8 @@ exports.addReview = async (req, res) => {
     const completedBooking = await Booking.findOne({
       property: req.params.id,
       tenant: req.user._id,
-      status: { $in: ["completed", "confirmed"] },
+      status: "completed",
+      checkOut: { $lte: new Date() },
     });
 
     if (!completedBooking) {
@@ -340,7 +403,7 @@ exports.addReview = async (req, res) => {
 
     // Remove existing review if any
     property.reviews = property.reviews.filter(
-      (r) => r.user.toString() !== req.user._id.toString()
+      (r) => r.user.toString() !== req.user._id.toString(),
     );
 
     property.reviews.push({
@@ -359,6 +422,21 @@ exports.addReview = async (req, res) => {
       data: updated.reviews,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.status || 400).json({
+      success: false,
+      message: error.status ? error.message : "Check listing details and try again.",
+    });
   }
 };
+
+for (const name of ["updateProperty", "toggleAvailability", "deleteProperty", "addReview"]) {
+  const handler = exports[name];
+  exports[name] = async (req, res) => {
+    if (name !== "addReview") check(req.user.role === "owner", "Owner only", 403);
+    await locked(req.params.id, async (p) => {
+      check(!p.archived, "Listing archived", 409);
+      await handler(req, res);
+    });
+    if (res.statusCode < 400) emit("inventory");
+  };
+}

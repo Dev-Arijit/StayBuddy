@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
   {
+    gender: { type: String, enum: ["male", "female", "other", ""] },
+    sessionVersion: { type: Number, default: 0 },
     name: {
       type: String,
       required: true,
