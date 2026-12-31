@@ -1,3 +1,5 @@
+import { useAuth } from "../context/AuthContext";
+import Dropdown from "./ui/Dropdown";
 import { createElement } from "react";
 import { useSyncExternalStore } from "react";
 import { Sun, Moon, Monitor, Check } from "lucide-react";
@@ -16,6 +18,7 @@ function subscribe(update) {
   };
 }
 export default function Theme({ inline }) {
+  const { changeTheme, changingTheme } = useAuth();
   const mode = useSyncExternalStore(subscribe, read);
   const choices = [
     ["light", Sun],
@@ -25,24 +28,26 @@ export default function Theme({ inline }) {
     <button
       aria-pressed={name === mode}
       key={name}
-      onClick={() => {
-        localStorage.setItem("stay-theme", name);
-        window.dispatchEvent(new Event(event));
-      }}
+      disabled={changingTheme}
+      onClick={() => changeTheme(name)}
     >
+      {inline && <span aria-hidden="true" className={"miniScreen " + name}>
+        <i /><i /><i /><i />
+      </span>}
       {createElement(Icon)}
       {name}
       {name === mode && <Check />}
     </button>
   ));
   return inline ? (
-    <div className="choices row wrap">{choices}</div>
+    <div className="choices themePreviews">{choices}</div>
   ) : (
-    <details className="drop">
-      <summary className="icon" aria-label={"Theme, " + mode}>
-        {mode === "dark" ? <Sun /> : <Moon />}
-      </summary>
-      <div className="choices pop">{choices}</div>
-    </details>
+    <Dropdown
+      label={"Theme, " + mode}
+      panel="choices"
+      trigger={mode === "dark" ? <Moon /> : mode === "system" ? <Monitor /> : <Sun />}
+    >
+      {choices}
+    </Dropdown>
   );
 }

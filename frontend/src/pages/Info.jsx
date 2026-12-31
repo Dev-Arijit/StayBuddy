@@ -48,7 +48,7 @@ export function How() {
   return (
     <section>
       <h2>How StayBuddy works</h2>
-      <div className="cards">
+      <div className="guideSteps">
         {[
           [
             Search,
@@ -63,10 +63,10 @@ export function How() {
           [
             KeyRound,
             "Plan your move",
-            "Track the request in My bookings. Once confirmed, arrange your arrival with the owner.",
+            "Check My bookings for owner approval. Once confirmed, arrange your arrival with the owner.",
           ],
         ].map(([Icon, title, body]) => (
-          <div className="panel pad stack" key={title}>
+          <div className="stack" key={title}>
             {createElement(Icon, { className: "blue" })}
             <h3>{title}</h3>
             <p>{body}</p>
@@ -79,8 +79,8 @@ export function How() {
 export function Benefits() {
   const { user } = useAuth();
   return (
-    <section className="split">
-      <div className="pad panel stack">
+    <section className="split audiences">
+      <div className="stack">
         <h2>For students</h2>
         <p>
           Keep your shortlist in one place. Save rooms, revisit listings and check each booking as
@@ -90,7 +90,7 @@ export function Benefits() {
           Find rooms <Arrow />
         </Link>
       </div>
-      <div className="pad banner stack">
+      <div className="stack">
         <h2>For property owners</h2>
         <p>List your space, manage availability and respond to requests from your dashboard.</p>
         {user?.role === "student" ? (
@@ -179,7 +179,7 @@ const titles = {
 export default function Info({ page }) {
   const { user } = useAuth();
   return (
-    <div className="page narrow stack">
+    <div className="page narrow stack editorial">
       <nav className="row wrap" aria-label="Related pages">
         {["/", "/how-it-works", "/faq", "/help", "/contact"].map((path) => (
           <Link
@@ -200,25 +200,23 @@ export default function Info({ page }) {
           </Link>
         ))}
       </nav>
-      <h1>{titles[page]}</h1>
-      {page === "about" && (
-        <>
-          <img
-            className="cover"
-            src="/campus.webp"
-            alt="Student housing beside a tree-lined campus"
-          />
-          <p>
-            StayBuddy connects students and renters with property owners. You can compare rooms near
-            college, ask about a stay and follow your request from the same account.
-          </p>
-        </>
-      )}
+      <div className="intro">
+        <div>
+          <h1>{titles[page]}</h1>
+          {page === "owners" && <p>Show students your rooms, set monthly rates and review booking requests from your dashboard.</p>}
+          {page === "help" && <p>Find booking answers below or <Link className="link" to="/contact">send a support request</Link>.</p>}
+          {page === "how-it-works" && <p>Compare rooms, contact owners and track your booking in one place.</p>}
+          {page === "about" && <p>StayBuddy connects students and renters with property owners. Compare rooms near college, ask about a stay and follow your request from the same account.</p>}
+        </div>
+        {["about","owners","how-it-works"].includes(page) && (
+          <img alt="" src={page === "about" ? "/study.jpg" : page === "owners" ? "/campus.webp" : "/Room.webp"} />
+        )}
+      </div>
       {page === "how-it-works" && <How />}
       {["about", "owners", "how-it-works"].includes(page) && <Benefits />}
       {["faq", "help", "owners"].includes(page) && <Faq />}
       {page === "privacy" && (
-        <article className="panel pad stack">
+        <article className="stack">
           <h2>Accounts and listings</h2>
           <p>
             StayBuddy stores your account and profile details, hashed password, saved properties,
@@ -236,7 +234,7 @@ export default function Info({ page }) {
         </article>
       )}
       {page === "terms" && (
-        <article className="panel pad stack">
+        <article className="stack">
           <h2>Using StayBuddy</h2>
           <p>
             Provide accurate account and property information. Only list housing you are allowed to
@@ -263,7 +261,7 @@ export default function Info({ page }) {
         </>
       )}
       {page === "contact" ? (
-        <div className="pad panel stack">
+        <div className="supportForm stack">
           <p>
             For account or booking questions, include the property name or request ID so support can
             identify the issue.
@@ -278,7 +276,7 @@ export default function Info({ page }) {
           </Link>
         </div>
       ) : (
-        <Link className="link" to="/contact">
+        <Link className={page.endsWith("password") ? "btn" : "link"} to="/contact">
           Contact support <Arrow />
         </Link>
       )}

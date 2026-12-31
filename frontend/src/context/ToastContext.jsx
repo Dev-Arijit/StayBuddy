@@ -1,3 +1,4 @@
+import { IconButton } from "../components/ui/Controls";
 import { createContext, useContext, useState } from "react";
 import { CircleCheck, TriangleAlert, X } from "lucide-react";
 const Context = createContext();
@@ -14,14 +15,14 @@ export function ToastProvider({ children }) {
   return (
     <Context.Provider value={{ success: (text) => show(text), error: (text) => show(text, true) }}>
       {children}
-      <div className="toasts" aria-live="polite">
+      <div className="toasts">
         {items.map((t) => (
-          <div className="panel row" key={t.id}>
+          <div className="panel row" role={t.error ? "alert" : "status"} key={t.id}>
             {t.error ? <TriangleAlert className="danger" /> : <CircleCheck className="ok" />}
             {t.text}
-            <button aria-label="Dismiss" onClick={() => dismiss(t.id)}>
+            <IconButton label="Dismiss" onClick={() => dismiss(t.id)}>
               <X />
-            </button>
+            </IconButton>
           </div>
         ))}
       </div>

@@ -1,13 +1,11 @@
+const { muted } = require("../account");
 const Booking = require("../models/Booking");
 const User = require("../models/User");
 const Property = require("../models/Property");
-const { eligible, check, period, quote, locked, rooms, load } = require("../inventory");
+const { eligible, check, period, quote, locked, rooms, load, overlappingEnd } = require("../inventory");
 const { emit } = require("../live");
 const same = (a, b) => String(a) === String(b);
-function signal(b) {
-  emit("inventory");
-  emit("notice", b.owner, b.tenant);
-}
+const { signal, complete } = require("../bookingLifecycle");
 exports.createBooking = async (req, res) => {
   const {
     propertyId,
@@ -31,7 +29,7 @@ exports.createBooking = async (req, res) => {
       property: p._id,
       status: { $in: ["pending", "confirmed"] },
       checkIn: { $lt: z },
-      checkOut: { $gt: a },
+      ...overlappingEnd(a),
     });
     const key = roomKey || rooms(p)[0].key;
     check(
@@ -60,7 +58,7 @@ exports.createBooking = async (req, res) => {
       message,
       checkIn: a,
       checkOut: z,
-      events: [{ status: "pending", at: new Date(), recipient: p.owner }],
+      events: [{ muted: await muted(p.owner, "requests"), status: "pending", at: new Date(), recipient: p.owner }],
     });
   });
   signal(data);
@@ -68,7 +66,7 @@ exports.createBooking = async (req, res) => {
     success: true,
     data: await Booking.findById(data.id)
       .populate("property", "title location price images")
-      .populate("owner tenant", "name email phone"),
+      .populate("owner tenant", "name email phone avatar"),
   });
 };
 async function transition(req, res) {
@@ -87,14 +85,17 @@ async function transition(req, res) {
     if (["cancelled", "completed", "confirmed", "rejected"].includes(status) && b.status === status)
       return b;
     const now = new Date();
+    if (status === "completed") {
+      changed = true;
+      return complete(b, now, req.body.confirmCheckout === true);
+    }
     check(b.cancellation !== "pending", "Review the pending cancellation first.", 409);
     check(
       (b.status === "pending" && ["confirmed", "rejected", "cancelled"].includes(status)) ||
-        (b.status === "confirmed" && ["completed", "cancelled"].includes(status)),
+        (b.status === "confirmed" && status === "cancelled"),
       "Booking status already changed.",
       409,
     );
-    if (status === "completed") check(now >= b.checkOut, "Stay has not ended", 409);
     if (status === "cancelled") {
       check(b.status === "pending" || now < b.checkOut, "Stay already ended", 409);
       b.cancelledAt = now;
@@ -136,7 +137,8 @@ async function transition(req, res) {
         .map((w) => ({ recipient: w.tenant, booking: w._id, at: now }));
     }
     b.status = status;
-    b.events.push({ status, at: now, recipient: b.tenant });
+    const kind = status === "confirmed" ? "confirmations" : status === "rejected" ? "rejections" : null;
+    b.events.push({ status, at: now, recipient: b.tenant, muted: await muted(b.tenant, kind) });
     await b.save();
     changed = true;
     return b;
@@ -191,6 +193,7 @@ exports.cancelBooking = async (req, res) => {
           "This request is no longer pending.",
           409,
         );
+        check(!b.checkOut || now < b.checkOut, "Stay has ended.", 409);
         const outcome = { approve: "approved", reject: "rejected", withdraw: "withdrawn" }[action];
         check(outcome, "This booking has already been confirmed.", 409);
         last.status = b.cancellation = outcome;
@@ -205,7 +208,9 @@ exports.cancelBooking = async (req, res) => {
         }
       }
     }
-    b.events.push({ status: event, at: now, recipient: student ? b.owner : b.tenant });
+    const recipient = student ? b.owner : b.tenant;
+    const kind = event === "booking request withdrawn" ? "requests" : "cancellations";
+    b.events.push({ status: event, at: now, recipient, muted: await muted(recipient, kind) });
     await b.save();
     return b;
   });
@@ -225,13 +230,14 @@ exports.hideBooking = async (req, res) => {
     {
       _id: req.params.id,
       tenant: req.user._id,
-      status: { $in: ["cancelled", "completed"] },
+      status: { $in: ["cancelled", "completed", "rejected"] },
+      cancellation: { $ne: "pending" },
       hiddenByStudentAt: null,
     },
     { $set: { hiddenByStudentAt: new Date() } },
     { timestamps: false },
   );
-  check(b, "Only your cancelled or completed bookings can be removed.", 409);
+  check(b, "Only your rejected, cancelled or completed bookings can be removed.", 409);
   emit("history", b.tenant);
   res.json({ success: true });
 };
@@ -262,7 +268,7 @@ exports.getMyBookings = async (req, res) => {
     const bookings = await Booking.find({ tenant: req.user._id, hiddenByStudentAt: null })
       .select("-notes")
       .populate("property", "title location images type rooms")
-      .populate("owner", "name email phone")
+      .populate("owner", "name email phone avatar")
       .sort({ createdAt: -1 });
 
     res.json({ success: true, data: history(bookings) });
@@ -281,7 +287,7 @@ exports.getOwnerBookings = async (req, res) => {
 
     const bookings = await Booking.find(await owned(req.user))
       .populate("property", "title location images type rooms")
-      .populate("tenant", "name email phone")
+      .populate("tenant", "name email phone avatar")
       .sort({ createdAt: -1 });
 
     res.json({ success: true, data: history(bookings) });

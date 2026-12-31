@@ -10,7 +10,7 @@ export default function SavedRooms() {
       <Result resource={account}>
         {(data) =>
           data.wishlist.length ? (
-            <div className="cards">
+            <div className="propertyGrid">
               {data.wishlist.map((p) => (
                 <PropertyCard key={p._id} property={p} onRemove={account.retry} />
               ))}

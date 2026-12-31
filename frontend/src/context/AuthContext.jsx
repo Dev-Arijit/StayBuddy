@@ -1,9 +1,40 @@
+import { useToast } from "./ToastContext";
+import { errorText } from "../services/data";
+import { useLive } from "../services/data";
 import { createContext, useContext, useState } from "react";
 import API from "../services/api";
 import { useEffect } from "react";
+function applyTheme(mode) {
+  localStorage.setItem("stay-theme", mode);
+  document.documentElement.dataset.theme = mode;
+  window.dispatchEvent(new Event("stay-theme-change"));
+}
 const AuthContext = createContext();
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const toast = useToast();
+  const [changingTheme, setChanging] = useState(false);
+  useEffect(() => {
+    if (!changingTheme && user?.theme) applyTheme(user.theme);
+  }, [user?.theme, user?._id, changingTheme]);
+
+  async function changeTheme(theme) {
+    if (changingTheme) return;
+    const previous = localStorage.getItem("stay-theme") || "system";
+    applyTheme(theme);
+    if (!user) return;
+    setChanging(true);
+    try {
+      const { data } = await API.patch("/users/preferences", { theme });
+      updateUser({ theme: data.data.theme });
+    } catch (error) {
+      applyTheme(previous);
+      toast.error(errorText(error));
+    } finally {
+      setChanging(false);
+    }
+  }
+  const online = useLive(user?._id);
   const [loading, setLoading] = useState(() => !!localStorage.getItem("token"));
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -70,12 +101,13 @@ export function AuthProvider({ children }) {
     };
   }, [user?._id]);
   function updateUser(data) {
-    setUser((prev) => (prev ? { ...prev, ...data } : null));
+    setUser((prev) => (prev && prev._id === user?._id ? { ...prev, ...data } : null));
   }
   return (
     <AuthContext.Provider
       value={{
         user,
+        online,
         loading,
         failed,
         retry: () => {
@@ -85,6 +117,8 @@ export function AuthProvider({ children }) {
         login,
         logout,
         updateUser,
+        changeTheme,
+        changingTheme,
       }}
     >
       {children}

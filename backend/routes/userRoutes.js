@@ -15,4 +15,11 @@ router.get("/dashboard", authMiddleware.protect, userController.getStudentDashbo
 // Update profile
 router.put("/profile", authMiddleware.protect, userController.updateProfile);
 
+const avatar = require("../avatar");
+const limit = require("../account").limit(20);
+router.patch("/preferences", authMiddleware.protect, userController.preferences);
+router.post("/avatar", authMiddleware.protect, limit, avatar.receive, avatar.change);
+router.delete("/avatar", authMiddleware.protect, limit, avatar.change);
+router.get("/avatars/:key", avatar.photo);
+
 module.exports = router;

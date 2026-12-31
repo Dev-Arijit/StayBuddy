@@ -6,9 +6,8 @@ import { Button } from "./ui/Controls";
 import { Price, Preference } from "./RoomAvailability";
 import { useData } from "../services/data";
 import API from "../services/api";
-export default function AIChatbot() {
-  const [open, show] = useState(false),
-    [messages, set] = useState([]),
+export default function AIChatbot({ open, show }) {
+  const [messages, set] = useState([]),
     [busy, loading] = useState(false);
   const log = useRef(null);
   const live = useData(
@@ -91,6 +90,7 @@ export default function AIChatbot() {
             }}
           >
             <button
+              className="icon"
               disabled={busy}
               type="button"
               aria-label="Reset conversation"

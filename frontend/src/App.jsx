@@ -1,9 +1,9 @@
+import { Skeleton } from "./components/ui/Controls";
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
 import ScrollToTop from "./components/ScrollToTop";
-import BackToTop from "./components/BackToTop";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
@@ -13,16 +13,13 @@ import NotFound from "./pages/NotFound";
 import Info from "./pages/Info";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import AIChatbot from "./components/AIChatbot";
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 function Protected({ children }) {
   const { user, loading, failed, retry, logout } = useAuth();
   const { pathname, search, hash } = useLocation();
   if (loading)
     return (
-      <div className="empty" role="status">
-        Restoring your session…
-      </div>
+      <Skeleton label="Restoring your session" />
     );
   if (failed)
     return (
@@ -43,16 +40,15 @@ function Protected({ children }) {
   );
 }
 function AppContent() {
-  const { pathname } = useLocation(),
-    { user } = useAuth();
+  const { pathname } = useLocation();
   const portal = /^\/(dashboard|owner|student)(\/|$)/.test(pathname);
   const auth = /^\/(login|signup|register|forgot-password|reset-password)(\/|$)/.test(pathname);
   return (
     <>
       <ScrollToTop />
-      <Navbar portal={portal} auth={auth} />
-      <main id="content">
-        <Suspense fallback={<div className="skeleton" />}>
+      <Navbar showAssistant={!auth} />
+      <main id="content" tabIndex={-1}>
+        <Suspense fallback={<Skeleton />}>
           <Routes>
             <Route path="/" element={<Home />} />
             {["/properties", "/listings"].map((p) => (
@@ -106,19 +102,17 @@ function AppContent() {
         </Suspense>
       </main>
       {!portal && !auth && <Footer />}
-      <BackToTop />
-      {!auth && <AIChatbot key={user?._id} />}
     </>
   );
 }
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <ToastProvider>
+      <ToastProvider>
+        <AuthProvider>
           <AppContent />
-        </ToastProvider>
-      </AuthProvider>
+        </AuthProvider>
+      </ToastProvider>
     </BrowserRouter>
   );
 }

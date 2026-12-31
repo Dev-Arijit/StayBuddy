@@ -1,3 +1,4 @@
+const { account } = require("../account");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
@@ -25,10 +26,10 @@ exports.register = async (req, res) => {
       });
     }
 
-    if (password.length < 6) {
+    if (password.length < 6 || Buffer.byteLength(password) > 72) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 6 characters",
+        message: "Use at least 6 characters and at most 72 bytes.",
       });
     }
 
@@ -65,16 +66,7 @@ exports.register = async (req, res) => {
       message: "Account created successfully",
       data: {
         token,
-        user: {
-          _id: user._id,
-          name: user.name,
-          gender: user.gender,
-          wishlist: user.wishlist,
-          email: user.email,
-          phone: user.phone,
-          role: user.role,
-          college: user.college,
-        },
+        user: account(user),
       },
     });
   } catch (error) {
@@ -125,18 +117,7 @@ exports.login = async (req, res) => {
       message: "Login successful",
       data: {
         token,
-        user: {
-          _id: user._id,
-          name: user.name,
-          gender: user.gender,
-          wishlist: user.wishlist,
-          email: user.email,
-          phone: user.phone,
-          role: user.role,
-          college: user.college,
-          bio: user.bio,
-          avatar: user.avatar,
-        },
+        user: account(user),
       },
     });
   } catch (error) {
@@ -151,13 +132,15 @@ exports.getMe = async (req, res) => {
   res.json({
     success: true,
     message: "User fetched successfully",
-    data: req.user,
+    data: account(req.user),
   });
 };
 
 exports.changePassword = async (req, res) => {
   try {
-    const { currentPassword, newPassword } = req.body;
+    const { currentPassword, newPassword, confirm } = req.body || {};
+    if (typeof currentPassword !== "string" || typeof newPassword !== "string" || newPassword !== confirm)
+      return res.status(400).json({ message: "Enter matching new passwords." });
 
     if (!currentPassword || !newPassword) {
       return res.status(400).json({
@@ -183,14 +166,19 @@ exports.changePassword = async (req, res) => {
       });
     }
 
-    user.password = await bcrypt.hash(newPassword, 10);
-    user.sessionVersion = (user.sessionVersion || 0) + 1;
-    await user.save();
+    if (Buffer.byteLength(newPassword) > 72)
+      return res.status(400).json({ message: "Use at most 72 bytes for the new password." });
+    const updated = await User.findOneAndUpdate(
+      { _id: user._id, password: user.password },
+      { $set: { password: await bcrypt.hash(newPassword, 10) }, $inc: { sessionVersion: 1 } },
+      { returnDocument: "after" },
+    );
+    if (!updated) return res.status(409).json({ message: "Password changed. Please sign in again." });
 
     res.json({
       success: true,
       message: "Password changed successfully",
-      token: generateToken(user._id, user.sessionVersion),
+      token: generateToken(updated._id, updated.sessionVersion),
     });
   } catch (error) {
     res.status(500).json({

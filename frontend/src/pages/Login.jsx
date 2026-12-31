@@ -7,7 +7,7 @@ import { Button, Field } from "../components/ui/Controls";
 export function AuthLayout({ children }) {
   return (
     <div className="auth">
-      <div className="authImage" />
+      <div className="authImage" aria-hidden="true"><strong>A place to stay.<br />A place to belong.</strong></div>
       <section className="stack">{children}</section>
     </div>
   );
@@ -51,13 +51,13 @@ export default function Login({ role }) {
           {role ? "Log in" : "Sign up"}
         </Link>
       </p>
-      <form className="stack" onSubmit={submit}>
+      <form className="stack" onSubmit={submit} onChange={() => fail("")}>
         {role && (
           <Field label="Full name" name="name" pattern=".*\S.*" required autoComplete="name" />
         )}
         <Field label="Email address" type="email" name="email" required autoComplete="email" />
         {role && (
-          <div className="split">
+          <div className={role === "student" ? "split" : ""}>
             <Field label="Phone (optional)" name="phone" type="tel" autoComplete="tel" />
             {role === "student" && <Field label="College (optional)" name="college" />}
           </div>

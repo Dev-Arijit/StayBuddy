@@ -1,34 +1,37 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { ownerLink } from "../services/data";
 import Brand from "./Brand";
+
 export default function Footer() {
+  const { user } = useAuth();
+  const groups = [
+    ["Discover", ["Explore stays", "/listings"], ["Private rooms", "/listings?capacity=Single+Room"], ["Hostels", "/listings?type=Hostel"]],
+    ["For Students", ["How it works", "/how-it-works"], ["Shared rooms", "/listings?capacity=Shared+Room"],
+      ...(user?.role === "student" ? [["Saved stays", "/student/saved"], ["My bookings", "/student/bookings"]]
+        : !user ? [["Student sign up", "/signup/student"]] : [])],
+    ["For Property Owners", ["Owner guide", "/owners"],
+      ...(user?.role !== "student" ? [["List your property", ownerLink(user)]] : []),
+      ...(user?.role === "owner" ? [["My properties", "/owner/properties"]] : [])],
+    ["Company", ["About us", "/about"], ["Contact us", "/contact"]],
+    ["Support", ["Help centre", "/help"], ["FAQs", "/faq"]],
+    ["Legal", ["Privacy policy", "/privacy"], ["Terms of use", "/terms"]],
+  ];
   return (
     <footer>
       <div className="containerX">
-        <div className="foot">
-          <div>
-            <Brand />
-            <p>Student housing near campus.</p>
-          </div>
-          <div>
-            <b>Explore</b>
-            <Link to="/listings">Find a stay</Link>
-            <Link to="/owners">For owners</Link>
-            <Link to="/how-it-works">How it works</Link>
-          </div>
-          <div>
-            <b>StayBuddy</b>
-            <Link to="/about">About us</Link>
-            <Link to="/contact">Contact us</Link>
-            <Link to="/help">Help & support</Link>
-            <Link to="/faq">FAQs</Link>
-          </div>
-          <div>
-            <b>Legal</b>
-            <Link to="/privacy">Privacy policy</Link>
-            <Link to="/terms">Terms & conditions</Link>
-          </div>
+        <nav className="foot" aria-label="Footer">
+          {groups.map(([title, ...links]) => (
+            <div key={title}>
+              <b>{title}</b>
+              {links.map(([label, to]) => <Link to={to} key={label}>{label}</Link>)}
+            </div>
+          ))}
+        </nav>
+        <div className="between wrap footEnd">
+          <Brand />
+          <small>© {new Date().getFullYear()} StayBuddy</small>
         </div>
-        <small>© {new Date().getFullYear()} StayBuddy</small>
       </div>
     </footer>
   );

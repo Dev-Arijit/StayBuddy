@@ -1,0 +1,156 @@
+.photoPreview img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.accountPage {
+  max-width: 1080px;
+  margin: 0 auto;
+  gap: var(--space-6);
+  font-size: var(--type-ui);
+}
+.accountIntro { position: relative; }
+.accountIntro .crumbs { margin-bottom: var(--space-3); }
+.accountIntro:has(.campusArt) { padding-right: 33%; }
+.accountIntro p { margin-top: var(--space-2); }
+.campusArt {
+  --building: color-mix(in srgb, var(--primary) 32%, var(--card));
+  --window: light-dark(color-mix(in srgb, var(--primary) 64%, var(--wash)), var(--warning));
+  --foliage: color-mix(in srgb, var(--success) 66%, var(--success-bg));
+  --pine: color-mix(in srgb, var(--accent-text) 58%, var(--card));
+  width: 32%;
+  height: auto;
+  position: absolute;
+  bottom: calc(-1 * var(--space-6));
+  right: var(--space-2);
+}
+.accountCard { padding: var(--space-6); }
+.accountPage .accountCard h2 { font-size: 20px; }
+.profileSummary { display: flex; gap: var(--space-6); align-items: center; }
+.portrait { position: relative; flex: none; }
+.portrait .avatar, .photoPreview .avatar {
+  width: 88px; height: 88px;
+  font-size: var(--type-dashboard);
+}
+.portrait .icon {
+  position: absolute; bottom: 0; right: -4px; border-radius: 50%;
+  width: 36px; height: 36px; min-height: 36px;
+  background: var(--primary); color: var(--on-primary);
+  border: 2px solid var(--card);
+}
+.portrait .icon:hover:enabled { background: var(--royal); color: var(--on-primary); }
+.photoPreview, .photoPreview .avatar { margin: auto; width: 144px; height: 144px; }
+.profileIdentity { flex: 1; display: grid; gap: var(--space-2); font-weight: var(--medium); }
+.profileIdentity .status { background: var(--wash); color: var(--royal); padding-inline: var(--space-3); }
+.profileIdentity .row { gap: var(--space-2); }
+.profileSummary .btn.outline { border-color: var(--primary); }
+.personalInfo {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-rows: repeat(4,auto); grid-auto-flow: column;
+  gap: var(--space-5) var(--space-10);
+}
+.personalInfo:not(:has(.gender)) { grid-template-rows: repeat(3,auto); }
+.personalInfo > div, .accountForm label {
+  display: grid; grid-template-columns: minmax(100px,32%) 1fr; gap: var(--space-3);
+}
+.personalInfo dt, .accountForm label { font-weight: var(--semibold); }
+.personalInfo dd { font-weight: var(--medium); white-space: pre-wrap; }
+.personalInfo .bio { grid-row: span 2; }
+.personalInfo:not(:has(.gender)) .bio { grid-row: auto; }
+.accountForm { display: flex; align-items: center; gap: var(--space-6); }
+.accountForm > .stack { flex: 1; max-width: 740px; gap: var(--space-4); }
+.accountForm label { align-items: center; }
+.accountForm input[readonly] { background: var(--surface); border-color: var(--border); color: var(--secondary); }
+.accountForm label small { font-size: var(--type-label); }
+@media (min-width: 768px) {
+  .editAccount > .stack {
+    display: grid;
+    max-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-6);
+  }
+  .editAccount label { grid-template-columns: 1fr; gap: var(--space-1); }
+  .editAccount :is(.bio, .between, [role="alert"]) { grid-column: 1 / -1; }
+  .editAccount .bio textarea { min-height: 72px; }
+}
+.accountForm .between { margin-top: var(--space-1); }
+.settingsTabs { display: grid; grid-template-columns: repeat(4,1fr); gap: var(--space-3); }
+.settingsTabs .btn { padding: var(--space-2); }
+.settingsTabs .btn.outline { color: var(--text); border-color: var(--border); }
+.settingsTabs .btn.outline:hover { background: var(--wash); color: var(--royal); }
+.sectionLabel > svg { width: 24px; height: 24px; }
+.sectionLabel p { margin-top: var(--space-1); font-size: var(--type-meta); }
+.clipboardArt {
+  position: relative; width: clamp(144px, 15vw, 200px); aspect-ratio: 1.15;
+  margin-inline: auto; display: grid; place-items: center;
+  background: var(--wash); border-radius: 64% 36% 53% 47% / 36% 60% 40% 64%;
+}
+.clipboardArt div {
+  width: 48%; height: 74%; background: var(--card); border: 5px solid var(--primary);
+  border-radius: var(--radius); transform: rotate(-7deg); display: grid; place-items: center;
+  padding-block: var(--space-3); position: relative;
+}
+.clipboardArt div::before {
+  content: ""; position: absolute; top: -12px; width: 52%; height: 18px;
+  background: var(--royal); border-radius: var(--radius-sm);
+}
+.clipboardArt i { width: 66%; height: 4px; background: var(--border); }
+.clipboardArt svg { width: 32px; height: 32px; color: var(--primary); }
+.clipboardArt > svg {
+  position: absolute; right: 16%; bottom: 10%; border-radius: 50%; padding: 8px;
+  width: 42px; height: 42px; background: var(--accent-text); color: var(--accent-bg);
+}
+.passwordChange { max-width: 520px; gap: var(--space-4); }
+.passwordChange .btn { align-self: start; }
+.noticeChoices label { padding-block: var(--space-4); border-top: 1px solid var(--border); font-weight: var(--semibold); }
+.noticeChoices small { display: block; margin-top: var(--space-1); }
+.noticeChoices input[role=switch] {
+  appearance: none; width: 44px; height: 26px; border-radius: 16px; background: var(--secondary); padding: 4px;
+}
+.noticeChoices input:checked { background: var(--primary); }
+.noticeChoices input::before { content: ""; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--card); }
+.noticeChoices input:checked::before { margin-left: auto; }
+.noticeChoices .link { margin-top: var(--space-4); }
+.themePreviews { display: grid; grid-template-columns: repeat(3, minmax(0, 216px)); gap: var(--space-4); }
+.themePreviews button { flex-wrap: wrap; gap: var(--space-2); border: 1px solid var(--border); }
+.themePreviews button[aria-pressed=true] { border-color: var(--primary); }
+.miniScreen {
+  width: 100%; height: 94px; display: grid; grid-template-columns: 26% 1fr 1fr;
+  grid-template-rows: 20px 1fr; border-radius: var(--radius-sm); overflow: hidden;
+  background: var(--bg); border: 1px solid var(--border);
+}
+.miniScreen.light { color-scheme: light; }
+.miniScreen.dark { color-scheme: dark; }
+.miniScreen.system { color-scheme: light dark; }
+.miniScreen i { background: var(--card); }
+.miniScreen i:first-child { grid-column: span 3; border-bottom: 1px solid var(--border); }
+.miniScreen i:first-child::before { content: ""; display: block; background: var(--primary); width: 22%; margin: 7px; height: 5px; }
+.miniScreen i:nth-child(2) {
+  background: repeating-linear-gradient(transparent 0 10px, var(--border) 10px 13px) center top / 65% 85% no-repeat var(--card);
+}
+.miniScreen i:nth-child(n+3) { margin: 10px 5px; border-top: 18px solid var(--wash); }
+@media (max-width: 1150px) {
+  .accountCard { padding: var(--space-4); }
+  .personalInfo { column-gap: var(--space-5); }
+  .accountForm { gap: var(--space-4); }
+}
+@media (max-width: 767px) {
+  .accountPage { gap: var(--space-4); }
+  .accountIntro:has(.campusArt) { padding: 0; }
+  .campusArt, .clipboardArt { display: none; }
+  .profileSummary { flex-wrap: wrap; gap: var(--space-4); }
+  .portrait .avatar { width: 76px; height: 76px; }
+  .portrait .icon { width: 40px; height: 40px; bottom: -6px; right: -6px; }
+  .profileSummary .btn { width: 100%; }
+  .accountCard { padding: var(--space-3); }
+  .accountCard .between { flex-wrap: wrap; gap: var(--space-2); }
+  .noticeChoices label { gap: var(--space-3); }
+  .noticeChoices input[role=switch] { flex: none; }
+  .themePreviews { gap: var(--space-2); }
+  .accountIntro .crumbs { margin-bottom: var(--space-2); }
+  .accountForm > .stack { gap: var(--space-3); }
+  .personalInfo, .personalInfo:not(:has(.gender)) { display: flex; flex-direction: column; gap: var(--space-4); }
+  .personalInfo > div { grid-template-columns: 38% 1fr; }
+  .accountForm label { grid-template-columns: 1fr; gap: var(--space-1); }
+  .settingsTabs { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .themePreviews { grid-template-columns: 1fr; }
+  .themePreviews .miniScreen { width: 104px; height: 64px; }
+  .themePreviews .miniScreen i:nth-child(n+3) { margin: 5px; }
+  .accountForm .btn { padding-inline: var(--space-3); }
+}

@@ -1,0 +1,59 @@
+.phoneCancel { display: none; }
+.filterActions .btn { flex: 1; }
+
+@media (max-width: 1023px) {
+  dialog { max-height: calc(var(--visible-height, 100dvh) - var(--space-8)); }
+  dialog.drawer {
+    height: var(--visible-height, 100dvh);
+    max-height: var(--visible-height, 100dvh);
+  }
+  dialog.drawer > .pad {
+    max-height: 100%;
+    overflow-y: auto;
+    padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  }
+  .top .pop {
+    max-height: calc(var(--visible-height, 100dvh) - var(--navbar) - var(--space-4));
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  :root { --button: 44px; --input: 44px; --navbar: 60px; }
+  .phoneCancel { display: inline-flex; min-height: var(--button); align-items: center; }
+  body input:not([type=checkbox], [type=radio], [type=file], [type=range]),
+  body select, body textarea {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+    scroll-margin-block: var(--space-6);
+  }
+  input[type=date] { width: 100%; }
+  .top:not(:has(.mobileDash)) .brand { font-size: var(--type-section); }
+  .top .brand svg { margin-right: var(--space-1); }
+  .resultTools .icon, .property .icon.save, .conversation form .btn { width: var(--button); }
+  .conversation form .btn { flex: none; padding: 0; }
+  .resultTools .filterToggle { white-space: nowrap; }
+  .applied .removable { min-height: 40px; }
+  .top .icon, .top .accountToggle { width: var(--button); height: var(--button); }
+  .foot { gap: var(--space-4); padding-block: var(--space-6); }
+  .foot > div { gap: var(--space-1); }
+  .foot a:not(.brand) { display: flex; align-items: center; min-height: 36px; }
+  .footEnd { padding-bottom: max(var(--space-4), env(safe-area-inset-bottom)); }
+  .toasts {
+    bottom: auto;
+    top: calc(var(--navbar) + var(--space-2));
+    max-width: 92%;
+    pointer-events: none;
+  }
+  .toasts button { pointer-events: auto; }
+}
+@media (max-width: 409px) {
+  .mobileDash svg { display: block; }
+  .mobileDash span { display: none; }
+}
+@media (max-width: 359px) {
+  .top { --button: 40px; }
+  .resultTools .icon { width: 40px; }
+  .top:not(:has(.mobileDash)) .brand { font-size: var(--type-card); }
+}

@@ -10,14 +10,16 @@ export default function Revenue() {
     <div className="stack">
       <Heading
         title="Listing Performance & Availability"
-        sub="Values use the monthly rent agreed at booking."
+        sub="Review bed capacity, current rates and occupants by date."
       />
       <Availability />
+      <details className="stack">
+        <summary>Booking history and agreed monthly rates · all listings</summary>
       <Result resource={report}>
         {({ stats, monthlyRevenue }) => (
           <div className="panel pad stack">
-            <h2>{money(stats.totalRevenue)} in confirmed and completed bookings</h2>
-            <p>Booking value by request month</p>
+            <h2>{money(stats.totalRevenue)} combined monthly rates for confirmed and completed bookings</h2>
+            <p>Agreed monthly rates by request month, excluding deposits. These are not payments received.</p>
             {monthlyRevenue.map((m) => (
               <div className="row" key={m.month}>
                 <b>{m.month}</b>
@@ -38,7 +40,7 @@ export default function Revenue() {
         {(items) => (
           <>
             <h2>
-              Pending value ·{" "}
+              Monthly rates requested ·{" "}
               {money(items.filter((b) => b.status === "pending").reduce((n, b) => n + b.amount, 0))}
             </h2>
             <h2>Recent confirmed and completed stays</h2>
@@ -51,6 +53,7 @@ export default function Revenue() {
           </>
         )}
       </Result>
+      </details>
     </div>
   );
 }

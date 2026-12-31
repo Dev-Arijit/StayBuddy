@@ -11,7 +11,7 @@ const aiRoutes = require("./routes/aiRoutes");
 const app = express();
 
 // Connect to Database
-connectDB();
+const ready = connectDB().then(() => require("./bookingLifecycle").startLifecycle());
 
 // Middleware
 app.use(
@@ -88,6 +88,6 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+ready.then(() => app.listen(PORT, () => {
   console.log(`✅ StayBuddy Server running on port ${PORT}`);
-});
+}));

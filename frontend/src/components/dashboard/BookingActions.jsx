@@ -43,7 +43,7 @@ const help = {
   approve: "The reservation will be released and the student will be notified.",
   reject: "The reservation will stay confirmed and the student will be notified.",
   withdrawBooking: "The owner will be notified. This pending request holds no beds.",
-  remove: "This hides the booking from your history. The owner keeps their record.",
+  remove: "This removes the booking from your history only. The property owner’s records will not be affected.",
 };
 export default function BookingActions({ booking: b, owner = false, detail = false, reload }) {
   const [action, choose] = useState(""),
@@ -66,7 +66,7 @@ export default function BookingActions({ booking: b, owner = false, detail = fal
           : Date.parse(b.checkOut) > Date.now()
             ? ["request"]
             : []
-        : ["cancelled", "completed"].includes(b.status)
+        : !pending && ["cancelled", "completed", "rejected"].includes(b.status)
           ? ["remove"]
           : [];
   const requestId = b.requests?.at(-1)?._id;
@@ -103,7 +103,8 @@ export default function BookingActions({ booking: b, owner = false, detail = fal
       {choices.map((k) => (
         <Button
           key={k}
-          className={k === "remove" ? "outline danger" : "outline"}
+          className={k === "remove" ? "historyRemove" : ""}
+          variant="secondary"
           onClick={() => {
             choose(k);
             fail("");
@@ -115,7 +116,7 @@ export default function BookingActions({ booking: b, owner = false, detail = fal
         </Button>
       ))}
       {action && (
-        <Modal title={labels[action] + "?"} onClose={() => !busy && choose("")}>
+        <Modal title={action === "remove" ? "Remove this booking?" : labels[action] + "?"} onClose={() => !busy && choose("")}>
           <form className="stack" onSubmit={submit}>
             <b>
               {b.property?.title || b.title} · {b.roomName || "Original room"}
@@ -139,9 +140,11 @@ export default function BookingActions({ booking: b, owner = false, detail = fal
             {error && <p role="alert">{error}</p>}
             <div className="between wrap">
               <button type="button" disabled={busy} onClick={() => choose("")}>
-                Go back
+                {action === "remove" ? "Keep booking" : "Go back"}
               </button>
-              <Button busy={busy}>{labels[action]}</Button>
+              <Button busy={busy} variant={["remove", "approve", "withdrawBooking"].includes(action) ? "destructive" : "primary"}>
+                {action === "remove" ? "Remove booking" : labels[action]}
+              </Button>
             </div>
           </form>
         </Modal>

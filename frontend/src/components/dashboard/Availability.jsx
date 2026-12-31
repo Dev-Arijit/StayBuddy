@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useData } from "../../services/data";
 import { Field, Result, Empty } from "../ui/Controls";
 import RoomAvailability from "../RoomAvailability";
-import { Photo } from "../PropertyCard";
+import { PropertyRow } from "../PropertyCard";
 export default function Availability() {
   const [params, set] = useSearchParams(),
     [filter, choose] = useState("");
@@ -84,7 +84,7 @@ export default function Availability() {
                       "Under maintenance",
                       "Unavailable",
                     ].map((v) => (
-                      <option key={v}>{v}</option>
+                      <option key={v} value={v}>{v === "Partially booked" ? "Partially occupied" : v}</option>
                     ))}
                   </select>
                 </Field>
@@ -93,17 +93,13 @@ export default function Availability() {
                 <Empty title={list.length ? "No matching rooms" : "No listings yet"} />
               )}
               {visible.map((p) => (
-                <article className="panel pad stack" key={p._id}>
-                  <div className="summary row">
-                    <Photo src={p.images[0]} alt={p.title} />
-                    <div>
-                      <h3>{p.title}</h3>
-                      <p>
-                        {p.location} · {p.owner?.name} · {p.views} views · {p.contactClicks}{" "}
-                        contacts
-                      </p>
-                    </div>
-                  </div>
+                <article className="panel pad stack propertyRecord" key={p._id}>
+                  <PropertyRow property={p}>
+                    <p>
+                      {p.type} · {p.location} · {p.views} views · {p.contactClicks}{" "}
+                      contacts
+                    </p>
+                  </PropertyRow>
                   {p.rooms
                     .filter((r) => !filter || r.status === filter)
                     .map((r) => (

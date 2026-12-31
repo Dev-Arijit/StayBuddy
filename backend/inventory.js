@@ -137,6 +137,19 @@ function configure(p, raw) {
   p.price = Math.min(...p.rooms.flatMap((r) => options(r, r.beds).map((o) => o.price)));
   p.capacity = p.rooms[0].beds + " Sharing";
 }
+// A legacy confirmed stay without a usable end needs explicit owner checkout.
+function stayEnd(b) {
+  return +b.checkOut > +b.checkIn ? +b.checkOut : Infinity;
+}
+function overlappingEnd(start) {
+  return { $or: [
+    { checkOut: { $gt: new Date(start) } },
+    { status: "confirmed", $expr: { $or: [
+      { $ne: [{ $type: "$checkOut" }, "date"] },
+      { $lte: ["$checkOut", "$checkIn"] },
+    ] } },
+  ] };
+}
 function load(room, bookings, start, end, overview = false) {
   const changes = [];
   let exclusive = false,
@@ -146,14 +159,14 @@ function load(room, bookings, start, end, overview = false) {
       b.status !== "confirmed" ||
       (b.roomKey || "main") !== room.key ||
       +b.checkIn >= end ||
-      +b.checkOut <= start
+      stayEnd(b) <= start
     )
       continue;
     tenants++;
     const full = b.mode !== "bed";
     exclusive ||= full;
     const n = full ? room.beds : 1;
-    changes.push([Math.max(start, +b.checkIn), n], [Math.min(end, +b.checkOut), -n]);
+    changes.push([Math.max(start, +b.checkIn), n], [Math.min(end, stayEnd(b)), -n]);
   }
   let used = 0,
     peak = 0;
@@ -250,7 +263,7 @@ async function hydrate(list, range = searchRange(), ownerId) {
     property: { $in: list.map((p) => p._id) },
     status: { $in: ["pending", "confirmed"] },
     checkIn: { $lt: range[1] },
-    checkOut: { $gt: range[0] },
+    ...overlappingEnd(range[0]),
   }).select("property status checkIn checkOut mode roomKey");
   if (ownerId)
     query.select("owner tenant createdAt amount cancellation").populate("tenant", "name");
@@ -291,7 +304,7 @@ async function guard(p) {
   const active = await Booking.find({
     property: p._id,
     status: { $in: ["confirmed", "pending"] },
-    checkOut: { $gt: new Date() },
+    ...overlappingEnd(Date.now()),
   });
   for (const b of active) {
     const r = rooms(p).find((x) => x.key === (b.roomKey || "main"));
@@ -300,7 +313,7 @@ async function guard(p) {
       "Resolve active bookings and requests before closing this listing or removing a room.",
       409,
     );
-    const x = load(r, active, +b.checkIn, +b.checkOut);
+    const x = load(r, active, +b.checkIn, stayEnd(b));
     check(
       !x.closed &&
         x.peak <= r.beds &&
@@ -333,6 +346,7 @@ async function locked(id, fn) {
   }
 }
 module.exports = {
+  overlappingEnd,
   eligible,
   searchRange,
   check,

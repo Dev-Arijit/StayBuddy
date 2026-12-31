@@ -1,9 +1,10 @@
-import { useRef, useEffect, useId } from "react";
+import { IconButton } from "./Controls";
+import { useRef, useLayoutEffect, useId } from "react";
 import { X } from "lucide-react";
 export default function Modal({ title, children, onClose, wide, drawer }) {
   const ref = useRef(null),
     id = useId();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
     return () => dialog.close();
@@ -24,9 +25,9 @@ export default function Modal({ title, children, onClose, wide, drawer }) {
       <div className="pad stack">
         <div className="between">
           <h2 id={id}>{title}</h2>
-          <button className="icon" onClick={onClose} aria-label="Close">
+          <IconButton onClick={onClose} label="Close">
             <X />
-          </button>
+          </IconButton>
         </div>
         {children}
       </div>

@@ -1,0 +1,638 @@
+/* Shared property collection */
+.propertyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: var(--gap);
+}
+.property {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  max-width: 360px;
+  overflow: hidden;
+  transition: border-color .2s, box-shadow .2s;
+}
+.property > a {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.property > a:focus-visible {
+  outline-offset: -4px;
+}
+.photo {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  height: clamp(145px, 12vw, 175px);
+}
+.photo .status {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  box-shadow: var(--shadow);
+  text-transform: none;
+}
+.save:enabled:hover svg {
+  transform: scale(1.12);
+}
+.save svg {
+  transition: transform .18s;
+}
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 14px 14px var(--space-3);
+  font-size: var(--type-meta);
+}
+.cardBody .between {
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+.cardBody .rate b {
+  color: var(--royal);
+  font-size: var(--type-section);
+  line-height: var(--leading-heading);
+}
+.cardBody .rate small {
+  font-size: var(--type-label);
+}
+.cardBody p {
+  margin: 0;
+}
+.cardBody p svg {
+  display: inline;
+  margin-right: var(--space-1);
+}
+.cardBody .rating {
+  gap: var(--space-1);
+  font-weight: var(--semibold);
+}
+.roomFacts {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  display: grid;
+  gap: var(--space-2);
+}
+.roomFacts > .row {
+  gap: var(--space-1) var(--space-2);
+}
+.roomFacts > .row:first-child {
+  justify-content: space-between;
+  min-height: 26px;
+}
+.roomFacts .row:first-child small {
+  font-size: var(--type-label);
+}
+.roomFacts .bedCount small {
+  color: var(--text);
+  font-weight: var(--semibold);
+}
+.propertyMeta {
+  font-size: var(--type-label);
+  padding: var(--space-2) 14px;
+  min-height: 40px;
+  border-top: 1px solid var(--border);
+  gap: var(--space-1);
+}
+.propertyMeta small {
+  font-size: inherit;
+}
+.compareChoice {
+  cursor: pointer;
+  gap: var(--space-2);
+  font-weight: var(--semibold);
+  color: var(--secondary);
+}
+.compareChoice:has(:checked), .compareChoice:hover {
+  color: var(--primary);
+}
+.compareChoice:has(:disabled) {
+  cursor: default;
+  color: var(--secondary);
+}
+.property:has(.compareChoice input:checked) {
+  border-color: var(--primary);
+}
+.list .property {
+  max-width: none;
+}
+.list .property > a {
+  display: grid;
+  grid-template-columns: clamp(220px, 32%, 300px) 1fr;
+}
+.list .photo {
+  height: auto;
+  min-height: 175px;
+}
+.list .photo img {
+  position: absolute;
+  inset: 0;
+}
+.list .icon.save {
+  left: var(--space-3);
+  right: auto;
+}
+.list .roomFacts > .row:first-child {
+  justify-content: start;
+}
+
+/* Explore */
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: var(--gap);
+}
+.comparison article {
+  gap: var(--space-2);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+}
+.comparison h3 + p {
+  margin: 0;
+}
+@media (min-width: 1460px) {
+  .containerX.discovery {
+    width: min(88%, 1410px);
+  }
+}
+.discovery {
+  padding-block: var(--space-6) var(--space-16);
+  display: grid;
+  gap: var(--space-5);
+}
+.discoveryHead {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+}
+.discoveryHead {
+  align-items: center;
+  grid-template-columns: auto minmax(0, 680px);
+  justify-content: space-between;
+}
+.discoveryHead .search {
+  gap: var(--space-2);
+}
+.discoveryHead .btn {
+  flex-shrink: 0;
+  min-height: var(--input);
+}
+.discoveryHead h1 { font-size: var(--type-dashboard, 28px); }
+.discovery { grid-template-columns: minmax(0,1fr); }
+.discovery .filterToggle { justify-self: start; gap: var(--space-2); }
+.filterToggle.selected, .filterOptions label:has(:checked) {
+  border-color: var(--primary);
+  background: var(--wash);
+  color: var(--royal);
+}
+@media (min-width: 768px) {
+  .results .propertyGrid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 257px), 1fr));
+    gap: var(--space-4);
+  }
+  .results .propertyGrid .property { max-width: none; }
+  .results .propertyGrid .photo { height: clamp(144px, 12vw, 168px); }
+  .results .propertyGrid .roomFacts { padding-top: var(--space-1); }
+  .results .resultBar h2 { font-size: var(--type-section); }
+}
+dialog.drawer:has(.filterForm) {
+  width: min(476px, 100%);
+  animation: revealFilters .18s ease-out;
+}
+@keyframes revealFilters { from { transform: translateX(32px); opacity: 0; } }
+dialog.drawer:has(.filterForm) > .pad {
+  height: 100%;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.drawer:has(.filterForm) > .pad > .between {
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+.filterForm {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  flex: 1;
+  background: var(--card);
+}
+.filterFooter {
+  padding: var(--space-4) var(--space-5) max(var(--space-4), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+}
+.filterFooter small { display: block; margin-bottom: var(--space-2); }
+.filters {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-inline: var(--space-5);
+  scroll-padding-block: var(--space-4);
+}
+.filters fieldset { min-inline-size: 0; padding-block: var(--space-4); display: block; }
+.filters fieldset + fieldset { border-top: 1px solid var(--border); }
+.filters legend { float: left; width: 100%; font-size: var(--type-card); margin-bottom: var(--space-2); }
+.filters small { display: block; clear: both; }
+.filters .field { gap: var(--space-1); font-size: var(--type-meta); }
+.filterPair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-3); margin-block: var(--space-2); }
+.filterPair input { padding-inline: var(--space-2); }
+.filterOptions { clear: both; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.filterOptions:has(input[name=type]), .filterOptions:has(input[name=capacity]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+}
+.filterOptions label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  min-height: 38px;
+  cursor: pointer;
+  font-size: var(--type-ui);
+  font-weight: var(--medium);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+.filterOptions label:hover { border-color: var(--primary); }
+.filterOptions label:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.filterOptions input[type=radio] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.filterOptions svg { width: 16px; height: 16px; }
+.rentSummary {
+  display: block;
+  margin-top: var(--space-3);
+  font-size: var(--type-card);
+  font-weight: var(--semibold);
+  color: var(--royal);
+  font-variant-numeric: tabular-nums;
+}
+.rentSummary span {
+  color: var(--secondary);
+  font-weight: var(--regular);
+  font-size: var(--type-meta);
+}
+.rentScale { margin: 0 10px var(--space-3); }
+.rentTrack { position: relative; height: 36px; }
+.rentTrack::before, .rentTrack::after {
+  content: "";
+  position: absolute;
+  inset: 16px 0;
+  border-radius: var(--radius-sm);
+  background: var(--border);
+}
+.rentTrack::after {
+  left: var(--lo);
+  right: calc(100% - var(--hi));
+  background: var(--primary);
+  pointer-events: none;
+}
+.filters .rentTrack input[type=range] {
+  position: absolute;
+  z-index: 1;
+  inset: 0 -10px;
+  width: calc(100% + 20px);
+  appearance: none;
+  background: transparent;
+  padding: 0;
+  border: none;
+  pointer-events: none;
+  height: 36px;
+  min-height: 0;
+  touch-action: pan-y;
+}
+.rentTrack input::-webkit-slider-thumb {
+  appearance: none;
+  background: var(--card);
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: grab;
+  width: 20px;
+  height: 20px;
+  transition: box-shadow .15s;
+}
+.rentTrack input::-moz-range-thumb {
+  background: var(--card);
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: grab;
+  width: 16px;
+  height: 16px;
+  transition: box-shadow .15s;
+}
+.rentTrack input:is(:hover, :focus-visible, :active)::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px var(--wash);
+  border-color: var(--royal);
+}
+.rentTrack input:is(:hover, :focus-visible, :active)::-moz-range-thumb {
+  box-shadow: 0 0 0 4px var(--wash);
+  border-color: var(--royal);
+}
+.rentTrack input:focus-visible { z-index: 3; outline: 2px solid var(--link); outline-offset: 1px; }
+.rentMarkers { position: relative; height: 26px; color: var(--secondary); font-size: var(--type-label); }
+.rentMarkers span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.rentMarkers span::before {
+  content: "";
+  display: block;
+  width: 1px;
+  height: 5px;
+  background: var(--control-border);
+  margin: 0 auto var(--space-1);
+}
+.rentMarkers span:first-child { transform: none; }
+.rentMarkers span:first-child::before { margin-left: 0; }
+.rentMarkers span:last-child { transform: translateX(-100%); }
+.rentMarkers span:last-child::before { margin-right: 0; }
+@media (max-width: 409px) {
+  .rentMarkers span:nth-child(even) { display: none; }
+}
+@media (max-width: 767px) {
+  .filterOptions label { min-height: 44px; }
+  .filters { padding-inline: var(--space-4); }
+  .filterFooter { padding-inline: var(--space-3); }
+  .filterActions .btn { padding-inline: var(--space-2); }
+}
+@media (max-width: 389px) {
+  .filterOptions:has(input[name=type]), .filterOptions:has(input[name=capacity]) { grid-template-columns: 1fr 1fr; }
+  .filterPair:has(input[type=date]) { grid-template-columns: 1fr; }
+}
+.applied {
+  gap: var(--space-2);
+}
+.removable {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--wash);
+  color: var(--royal);
+  font-size: var(--type-meta);
+  border: 1px solid transparent;
+  text-transform: none;
+  min-height: 32px;
+  gap: var(--space-2);
+}
+.removable:hover {
+  border-color: var(--primary);
+}
+.results {
+  gap: var(--space-4);
+}
+.resultBar h2 {
+  font-size: var(--type-section);
+}
+.resultBar small {
+  display: block;
+  margin-top: var(--space-1);
+}
+.resultTools {
+  gap: var(--space-1);
+}
+.resultTools select {
+  margin-right: var(--space-2);
+  width: auto;
+}
+.resultTools .icon {
+  border: 1px solid var(--border);
+}
+.resultTools .icon[aria-pressed="true"] {
+  border-color: var(--primary);
+}
+
+/* Property detail */
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 31vw, 400px);
+  align-items: start;
+  gap: var(--space-6) var(--space-8);
+}
+.detailTitle p, .amenities .row {
+  gap: var(--space-2);
+}
+.detailTitle svg, .amenities svg {
+  color: var(--primary);
+}
+.detailTitle .btn[aria-pressed="true"] svg {
+  color: var(--error);
+}
+.galleryStrip {
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.thumbs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(76px, 100%), 96px));
+  gap: var(--space-2);
+  justify-content: center;
+}
+.thumbs button:hover {
+  outline: 2px solid var(--primary);
+}
+.bookingCard {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  position: sticky;
+  top: calc(var(--navbar) + var(--space-4));
+  max-height: calc(100dvh - var(--navbar) - var(--space-8));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  gap: var(--space-3);
+}
+.bookingCard h2 {
+  font-size: var(--type-section);
+}
+.bookingCard .between {
+  gap: var(--space-2);
+}
+.bookingCard .choicesList {
+  gap: var(--space-2);
+}
+.bookingCard .offer {
+  position: relative;
+  padding: var(--space-3);
+  gap: var(--space-2);
+}
+.bookingCard .offer:has(:disabled) :is(b, strong) {
+  color: var(--secondary);
+}
+.bookingCard .offer:has(:disabled) > span > small {
+  color: var(--error);
+}
+.hostInfo {
+  gap: var(--space-2);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+  font-size: var(--type-ui);
+}
+.detailInfo {
+  gap: var(--space-4);
+}
+.detailInfo .prose {
+  line-height: 1.65;
+}
+.detailInfo hr {
+  margin-block: var(--space-2);
+}
+.amenities {
+  gap: var(--space-4) var(--space-6);
+  font-size: var(--type-ui);
+}
+
+@media (max-width: 1199px) {
+  .resultBar small {
+    max-width: 36ch;
+  }
+}
+@media (max-width: 1023px) {
+  .discoveryHead {
+    grid-template-columns: 1fr;
+  }
+  .discovery, .discoveryHead {
+    gap: var(--space-4);
+  }
+  .filterToggle {
+    width: fit-content;
+  }
+  .thumbs {
+    grid-template-columns: repeat(auto-fit, minmax(54px, 74px));
+  }
+  .detail {
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: var(--space-5);
+  }
+}
+@media (max-width: 767px) {
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bookingCard {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    grid-area: auto;
+  }
+  .resultTools {
+    width: 100%;
+  }
+  .resultTools select {
+    flex: 1;
+  }
+  .resultBar small {
+    max-width: none;
+  }
+
+  .discovery {
+    gap: var(--space-3);
+    padding-block: var(--space-4) var(--space-8);
+  }
+  .discoveryHead { gap: var(--space-3); }
+  .discoveryHead h1, .detailTitle h1 { font-size: var(--type-section); }
+  .discoveryHead .search {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) var(--button) auto;
+    gap: var(--space-2);
+  }
+  .discoveryHead .btn { padding: 0 var(--space-2); gap: var(--space-1); }
+  .discoveryHead .search input { padding-inline: var(--space-2); }
+  .resultBar { gap: var(--space-2); }
+  .resultBar h2 { font-size: var(--type-card); }
+  .resultBar small { font-size: var(--type-label); margin-top: 0; }
+  .resultTools { order: -1; gap: var(--space-1); }
+  .resultTools select { padding-inline: var(--space-2); margin-right: 0; }
+  .resultTools .filterToggle { padding-inline: var(--space-2); gap: var(--space-1); }
+  .results, .results .list { gap: var(--space-3); }
+  .applied .removable { white-space: normal; text-align: left; }
+  :is(.list, .workspace .propertyGrid, .stayRail) .property {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    padding: var(--space-3) var(--space-3) 0;
+    box-shadow: none;
+  }
+  :is(.list, .workspace .propertyGrid, .stayRail) .property > a {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: clamp(88px,25vw,104px) minmax(0,1fr);
+    gap: var(--space-3);
+    align-items: start;
+    padding-bottom: var(--space-2);
+  }
+  :is(.list, .workspace .propertyGrid, .stayRail) .property > a:focus-visible { outline-offset: 2px; }
+  :is(.list, .workspace .propertyGrid, .stayRail) .photo {
+    height: auto;
+    aspect-ratio: 4 / 5;
+    min-height: 0;
+    border-radius: var(--radius-sm);
+    width: 100%;
+  }
+  :is(.list, .workspace .propertyGrid, .stayRail) .cardBody { padding: 0; gap: var(--space-1); line-height: 1.35; }
+  :is(.list, .workspace .propertyGrid, .stayRail) h3 { order: -1; }
+  :is(.list, .workspace .propertyGrid, .stayRail) .cardBody .between { margin-bottom: 0; }
+  :is(.list, .workspace .propertyGrid, .stayRail) .rate b { font-size: var(--type-card); white-space: nowrap; }
+  :is(.list, .workspace .propertyGrid, .stayRail) .cardBody p { order: 2; }
+  :is(.list, .workspace .propertyGrid, .stayRail) .roomFacts { margin: 0; padding: 0; gap: var(--space-1); }
+  :is(.list, .workspace .propertyGrid, .stayRail) .roomFacts .bedCount { order: -1; }
+  :is(.list, .workspace .propertyGrid, .stayRail) .roomFacts .bedCount small { font-size: var(--type-label); }
+  :is(.list, .workspace .propertyGrid, .stayRail) .roomFacts .preference { order: -1; }
+  :is(.list, .workspace .propertyGrid, .stayRail) .propertyMeta {
+    grid-row: 2;
+    grid-column: 1;
+    flex-wrap: nowrap;
+    padding: 0;
+    gap: var(--space-2);
+  }
+  :is(.list, .workspace .propertyGrid, .stayRail) .propertyMeta small { flex: 1; }
+  :is(.list, .workspace .propertyGrid, .stayRail) .compareChoice { min-height: var(--button); flex: none; padding-inline: var(--space-1); }
+  :is(.list, .workspace .propertyGrid, .stayRail) .icon.save {
+    grid-row: 2;
+    grid-column: 2;
+    position: static;
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    box-shadow: none;
+  }
+  :is(.list, .workspace .propertyGrid, .stayRail) .icon.save:not(:hover) { background: transparent; }
+  :is(.workspace .propertyGrid, .stayRail) .property { max-width: none; }
+  .workspace .propertyGrid { grid-template-columns: 1fr; }
+  :is(.workspace .propertyGrid, .stayRail) .photo .status:is(.available,.partially-occupied) { display: none; }
+  :is(.workspace .propertyGrid, .stayRail) .photo .status { inset: auto 0 0; white-space: normal; }
+  :is(.workspace .propertyGrid, .stayRail) .photo img { position: absolute; inset: 0; }
+  .detail { gap: var(--space-3); }
+  .detailTitle { gap: var(--space-2); }
+  .detailTitle > div { flex: 1; }
+  .detailTitle .btn { font-size: 0; gap: 0; padding: 0; width: var(--button); }
+  .detailTitle .btn svg { width: 20px; height: 20px; }
+  .detailTitle p { font-size: var(--type-meta); margin-top: var(--space-1); }
+  .galleryStrip { margin-top: var(--space-2); }
+  .thumbs { display: flex; overflow-x: auto; padding: 6px; justify-content: safe center; }
+  .thumbs button { flex: 0 0 64px; }
+  .heroPhoto { max-height: 32dvh; aspect-ratio: 2; }
+  .bookingCard { gap: var(--space-2); padding: var(--space-3); }
+  .bookingCard .offer { padding-block: var(--space-2); }
+}
+@media (max-width: 374px) {
+  .discoveryHead .search .btn[name=ai] { font-size: 0; width: var(--button); gap: 0; }
+  .discoveryHead .search .btn[name=ai] svg { width: 20px; height: 20px; }
+  .resultTools .filterToggle svg { width: 14px; }
+  .resultTools .filterToggle { font-size: var(--type-meta); }
+  .resultTools .filterToggle { padding-inline: var(--space-1); }
+  .resultTools select { padding-inline: var(--space-1); font-size: var(--type-ui); }
+  :is(.list, .workspace .propertyGrid, .stayRail) .property { padding-inline: var(--space-2); }
+  :is(.list, .workspace .propertyGrid, .stayRail) .property > a { gap: var(--space-2); }
+}
+@media (max-width: 559px) {
+  .propertyGrid {
+    grid-template-columns: minmax(0, 380px);
+    justify-content: center;
+  }
+  .propertyGrid .property { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .save:enabled:hover svg, .property:hover .photo img {
+    transform: none;
+  }
+}

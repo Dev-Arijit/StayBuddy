@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { Plus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useData, errorText } from "../../services/data";
 import API from "../../services/api";
 import { useToast } from "../../context/ToastContext";
-import { Button, Heading, Result, Empty, Status } from "../ui/Controls";
+import { AddPropertyLink, Button, Heading, Result, Empty, Status } from "../ui/Controls";
 import Modal from "../ui/Modal";
 import RoomAvailability from "../RoomAvailability";
-import { Photo } from "../PropertyCard";
+import { PropertyRow } from "../PropertyCard";
 export default function OwnerProperties() {
   const rooms = useData("/properties/owner/me"),
     toast = useToast(),
@@ -32,11 +32,8 @@ export default function OwnerProperties() {
   }
   return (
     <div className="stack">
-      <Heading title="My properties">
-        <Link className="btn addProperty" to="/owner/properties/add">
-          <Plus />
-          Add property
-        </Link>
+      <Heading title="My properties" sub="Peak bookings from today across your listings.">
+        <AddPropertyLink />
       </Heading>
       <div className="split">
         <input
@@ -64,17 +61,13 @@ export default function OwnerProperties() {
           );
           return matches.length ? (
             matches.map((p) => (
-              <article className="panel pad between wrap" key={p._id}>
-                <div className="summary row">
-                  <Photo src={p.images[0]} alt={p.title} />
-                  <div>
-                    <h3>{p.title}</h3>
-                    <p>
-                      {p.location} · {p.owner?.name}
-                    </p>
-                    <Status value={p.status} />
-                  </div>
-                </div>
+              <article className="panel pad between wrap propertyRecord" key={p._id}>
+                <PropertyRow property={p}>
+                  <p>
+                    {p.type} · {p.location}
+                  </p>
+                  {p.rooms.length > 1 && <Status value={p.status} />}
+                </PropertyRow>
                 <div className="row wrap">
                   <button disabled={busy} className="link" onClick={() => update(p._id, false)}>
                     Mark {p.enabled ? "unavailable" : "available"}
@@ -87,18 +80,20 @@ export default function OwnerProperties() {
                   </Link>
                   <button
                     aria-label={"Archive " + p.title}
-                    className="icon danger"
+                    className="row danger"
                     onClick={() => ask(p)}
                   >
-                    <Trash2 />
+                    <Trash2 /> Archive
                   </button>
                 </div>
-                <details className="managed">
-                  <summary>Rooms & occupants · Peak bookings from today</summary>
+                <div className="managed">
                   {p.rooms.map((r) => (
-                    <RoomAvailability key={r.key} room={r} management />
+                    <RoomAvailability key={r.key} room={r} management compact />
                   ))}
-                </details>
+                  <Link className="link" to={"/owner/analytics?property=" + p._id}>
+                    Manage rooms & occupants
+                  </Link>
+                </div>
               </article>
             ))
           ) : (
@@ -113,7 +108,7 @@ export default function OwnerProperties() {
             <button disabled={busy} onClick={() => ask(null)}>
               Cancel
             </button>
-            <Button busy={busy} className="remove" onClick={() => update(target._id, true)}>
+            <Button busy={busy} variant="destructive" onClick={() => update(target._id, true)}>
               Archive property
             </Button>
           </div>

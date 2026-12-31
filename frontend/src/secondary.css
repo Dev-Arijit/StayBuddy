@@ -1,0 +1,351 @@
+/* Public guides and account access */
+.editorial.narrow {
+  width: min(92%, 920px);
+  gap: var(--space-8);
+}
+.editorial nav {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  gap: var(--space-4);
+}
+.intro:has(img), .guideSteps, .audiences {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: var(--space-8);
+}
+.intro img {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  border-radius: var(--radius-dialog);
+}
+.intro p, .editorial article p, .supportForm p {
+  max-width: 70ch;
+  line-height: 1.7;
+}
+.guideSteps {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: var(--space-5);
+  align-items: start;
+}
+.guideSteps .stack, .audiences .stack, .editorial article {
+  gap: var(--space-3);
+}
+.audiences, .editorial article h2 + p + h2 {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-6);
+}
+.audiences {
+  align-items: start;
+}
+.editorial .btn, .supportForm, .bookingFlow .btn {
+  align-self: start;
+}
+.supportForm, .editorial article {
+  width: min(100%, 680px);
+}
+.editorial summary:hover {
+  text-decoration: underline;
+}
+.lost {
+  min-height: 60vh;
+  background: linear-gradient(var(--wash), var(--bg));
+}
+.auth {
+  width: min(92%, 1000px);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+  min-height: calc(100dvh - var(--navbar) - 1px);
+  padding-block: var(--space-8);
+}
+.authImage {
+  background: var(--navy) url("/Room.webp") center/cover;
+  overflow: hidden;
+  border-radius: var(--radius-dialog);
+  display: flex;
+  align-items: end;
+  color: var(--inverse);
+  font-size: var(--type-page);
+  line-height: var(--leading-heading);
+  letter-spacing: -.035em;
+}
+.authImage strong {
+  width: 100%;
+  padding: var(--space-16) var(--space-8) var(--space-8);
+  background: linear-gradient(transparent, var(--photo-label) var(--space-16));
+}
+.auth:has(.choice) .authImage {
+  background-image: url("/study.jpg");
+}
+.auth section {
+  margin: auto;
+  width: min(100%, 420px);
+}
+.auth .stack, .auth form, .propertyEditor .stack, .bookingFlow form {
+  gap: var(--space-3);
+}
+.auth section > p {
+  margin: 0 0 var(--space-2);
+}
+.auth .field, .propertyEditor .field {
+  gap: var(--space-1);
+}
+.auth .choice p {
+  font-size: var(--type-ui);
+}
+.propertyEditor.narrow, .bookingFlow.narrow {
+  max-width: 800px;
+  margin-inline: auto;
+}
+.propertyEditor legend {
+  font-size: var(--type-card);
+  margin-bottom: var(--space-3);
+}
+.unitFields + .unitFields, .previewRoom, .propertyEditor form > .between,
+.bookingFlow form > .between {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.propertyEditor .unitFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+}
+.unitFields > :is(h3, .between, .split) {
+  grid-column: 1 / -1;
+}
+.propertyEditor .upload {
+  padding: var(--space-6);
+  background: var(--wash);
+  border-radius: var(--radius);
+  border: 1px dashed var(--primary);
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button {
+  color: var(--link);
+  font-weight: var(--semibold);
+  cursor: pointer;
+  margin-right: var(--space-3);
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+.bookingFlow .summary {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.bookingFlow .offer, .bookingFlow .choicesList {
+  gap: var(--space-2);
+}
+dialog .between > button:not(.btn, .icon) {
+  color: var(--link);
+  font-size: var(--type-ui);
+  font-weight: var(--semibold);
+  min-height: var(--button);
+}
+dialog .between > button:not(.btn, .icon):hover {
+  text-decoration: underline;
+}
+form [role="alert"], .toasts > .panel {
+  font-size: var(--type-ui);
+  border-radius: var(--radius-control);
+}
+form [role="alert"], .toasts [role="alert"] {
+  padding: var(--space-3);
+  color: var(--error);
+  background: var(--error-bg);
+}
+.toasts [role="status"] {
+  background: var(--success-bg);
+  color: var(--success);
+}
+/* Conversations */
+.chatGrid {
+  display: grid;
+  grid-template-columns: minmax(250px, 32%) minmax(0, 1fr);
+  height: clamp(390px, calc(100dvh - 176px), 820px);
+  overflow: hidden;
+}
+.threadList, .messages {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  min-height: 0;
+}
+.threadList.stack {
+  border-right: 1px solid var(--border);
+  padding: var(--space-3);
+  gap: var(--space-1);
+}
+.threadList > * {
+  flex-shrink: 0;
+}
+.threadList input {
+  margin-bottom: var(--space-2);
+}
+.threadRow {
+  font-size: var(--type-ui);
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius-sm);
+  align-items: start;
+}
+.threadRow > div {
+  flex: 1;
+}
+.threadRow:hover, .noticeRow:hover {
+  background: var(--surface);
+}
+.threadRow[aria-current], .noticeRow.unread {
+  background: var(--wash);
+  box-shadow: inset 3px 0 var(--primary);
+}
+.threadRow :is(p, small, time) {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--type-meta);
+}
+.threadRow time {
+  color: var(--secondary);
+  font-size: var(--type-label);
+}
+.chatGrid .avatar {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  font-weight: var(--semibold);
+}
+.conversation {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.conversationHead, .conversation form {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.workspace .conversationHead h2 {
+  font-size: var(--type-card);
+}
+.conversationHead small {
+  margin-left: auto;
+}
+.conversation form {
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+  padding-right: var(--space-16);
+}
+.messages.stack {
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.conversation .messages > div {
+  padding: var(--space-2) var(--space-3);
+  max-width: min(76%, 52ch);
+  font-size: var(--type-ui);
+}
+.messages small {
+  text-align: right;
+}
+.chatBack.icon {
+  display: none;
+}
+.notifications {
+  overflow: hidden;
+  margin-top: var(--space-3);
+}
+.notifications .noticeRow {
+  padding: var(--space-3) var(--space-4);
+}
+.noticeRow > a {
+  flex: 1 1 190px;
+}
+.noticeRow:not(.unread) b {
+  font-weight: var(--medium);
+}
+.noticeRow p {
+  font-size: var(--type-label);
+}
+@media (max-width: 767px) {
+  .auth, .intro:has(img), .guideSteps, .audiences, .propertyEditor .unitFields, .chatGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .auth {
+    display: block;
+    min-height: 0;
+  }
+  .auth .authImage, .chatGrid.hasThread .threadList, .chatGrid:not(.hasThread) > .empty {
+    display: none;
+  }
+  .intro img {
+    height: 170px;
+  }
+  .chatBack.icon {
+    display: flex;
+  }
+  .chatGrid {
+    height: calc(var(--visible-height, 100dvh) - var(--navbar) - 124px);
+    min-height: 180px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .chatGrid.hasThread {
+    height: calc(var(--visible-height, 100dvh) - var(--navbar) - 68px - env(safe-area-inset-bottom));
+  }
+  .workspace:has(.hasThread) > .stack > h1 {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .bookingFlow.narrow, .auth.narrow { width: 92%; }
+  .bookingFlow h1, .auth h1, .propertyEditor h1 { font-size: var(--type-section); }
+  .bookingFlow .summary { padding-bottom: var(--space-2); gap: var(--space-2); }
+  .bookingFlow .summary :is(img,.missing) { width: 56px; height: 56px; }
+  .bookingFlow .summary p, .bookingFlow form { font-size: var(--type-ui); }
+  .bookingFlow .pad, .propertyEditor .pad { padding: var(--space-3); }
+  .bookingFlow .stack, .bookingFlow.stack, .propertyEditor .unitFields { gap: var(--space-3); }
+  .bookingFlow form > .between, .propertyEditor form > .between { flex-wrap: wrap; gap: var(--space-2); }
+  .propertyEditor .upload { padding: var(--space-3); }
+  .conversationHead { padding: var(--space-2); }
+  .conversationHead .link { min-height: 0; font-size: var(--type-meta); }
+  .conversationHead .avatar { flex-shrink: 0; }
+  .conversation .messages { overscroll-behavior: contain; overflow-wrap: anywhere; padding: var(--space-3); }
+  .conversation .messages > div { max-width: 88%; flex-shrink: 0; }
+  .threadList.stack { border-right: 0; }
+  .noticeRow { padding: var(--space-3); }
+  .noticeRow button { min-height: var(--button); }
+  .conversationHead {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .conversationHead > div {
+    flex: 1 1 120px;
+  }
+}
+dialog:not(.drawer) .between:has(> button + button) {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+dialog:not(.drawer) .between:has(> button + button) button {
+  white-space: normal;
+}
+dialog .log .link {
+  flex-wrap: wrap;
+}
+.noticeRow:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.threadRow:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 767px) {
+  .conversation form {
+    padding: var(--space-2);
+    gap: var(--space-2);
+  }
+  .conversation form .btn {
+    padding-inline: var(--space-3);
+  }
+}

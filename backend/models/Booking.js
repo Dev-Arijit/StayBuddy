@@ -41,10 +41,11 @@ const bookingSchema = new mongoose.Schema(
     deposit: { type: Number, min: 0, default: 0 },
     title: String,
     preference: String,
+    completedAt: Date,
     hiddenByStudentAt: Date,
     cancellation: {
       type: String,
-      enum: ["none", "pending", "approved", "rejected", "withdrawn"],
+      enum: ["none", "pending", "approved", "rejected", "withdrawn", "expired"],
       default: "none",
     },
     requests: [
@@ -63,7 +64,7 @@ const bookingSchema = new mongoose.Schema(
       ],
       select: false,
     },
-    events: [{ status: String, at: Date, recipient: mongoose.Schema.Types.ObjectId }],
+    events: [{ muted: { type: Boolean, select: false }, status: String, at: Date, recipient: mongoose.Schema.Types.ObjectId }],
     message: {
       type: String,
     },
@@ -83,6 +84,7 @@ bookingSchema.index({ owner: 1, cancellation: 1, status: 1 });
 bookingSchema.index({ tenant: 1, hiddenByStudentAt: 1, createdAt: -1 });
 bookingSchema.index({ "events.recipient": 1 });
 bookingSchema.index({ "conflicts.recipient": 1 });
+bookingSchema.index({ status: 1, checkOut: 1 });
 bookingSchema.index({ property: 1, status: 1, checkOut: 1 });
 bookingSchema.index({ tenant: 1, createdAt: -1 });
 bookingSchema.index({ owner: 1, createdAt: -1 });

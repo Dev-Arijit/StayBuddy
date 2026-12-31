@@ -1,5 +1,7 @@
+import "./Dashboard.css";
+import Modal from "../ui/Modal";
 import { useState } from "react";
-import { MessageSquare, PanelLeft, CalendarCheck } from "lucide-react";
+import { MessageSquare, PanelLeftClose, PanelLeftOpen, CalendarCheck } from "lucide-react";
 import { useData } from "../../services/data";
 import { createElement } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -25,9 +27,11 @@ export default function DashboardLayout({ owner, children }) {
     navigate = useNavigate();
   const base = "/" + user.role;
   const [mini, setMini] = useState(() => localStorage.getItem("sidebar") === "mini");
+  const [drawer, setDrawer] = useState(false);
   const counts = useData("/community/notifications").data;
   const links = [
     ["", "Dashboard", LayoutDashboard],
+    ["/listings", "Explore properties", Compass],
     ...(owner
       ? [
           ["/properties", "My properties", Building2],
@@ -46,66 +50,69 @@ export default function DashboardLayout({ owner, children }) {
     ["/profile", "My profile", UserRound],
     ["/settings", "Settings", Settings],
   ];
-  const nav = (
-    <nav className="sideNav">
-      <button
-        className="collapseSide"
-        title="Toggle sidebar"
-        onClick={() => {
-          localStorage.setItem("sidebar", mini ? "full" : "mini");
-          setMini(!mini);
-        }}
-      >
-        <PanelLeft /> Sidebar
-      </button>
-      <small>{owner ? "Owner portal" : "Student portal"}</small>
-      <Link title="Explore properties" to="/listings">
-        <Compass />
-        Explore properties
-      </Link>
-      {links.map(([path, title, Icon]) => (
-        <NavLink
-          aria-label={title}
-          title={title}
-          key={path}
-          end={path === "" || path === "/properties"}
-          to={base + path}
-        >
-          {createElement(Icon)}
-          {title}
-          {!!counts?.messages && path === "/messages" && <b>{counts.messages}</b>}
-          {!!(counts?.pending || counts?.cancellations) && path === "/bookings" && (
-            <b>{counts.pending + counts.cancellations}</b>
-          )}
-        </NavLink>
-      ))}
-      <hr />
-      <Link title="Help" to="/help">
-        <CircleHelp />
-        Help & support
-      </Link>
-      <button
-        title="Sign out"
-        onClick={() => {
+  const badges = {
+    "/messages": counts?.messages,
+    "/notifications": counts?.unread,
+    "/bookings": (counts?.pending || 0) + (counts?.cancellations || 0),
+  };
+  const title = owner ? "Owner portal" : "Student portal";
+  const toggleLabel = mini ? "Expand sidebar" : "Collapse sidebar";
+  function navigation(mobile = false) {
+    return (
+      <nav className="sideNav" aria-label={title} onClick={(e) => {
+        if (mobile && e.target.closest("a")) setDrawer(false);
+      }}>
+        {!mobile && (
+          <div className="between sideHeading">
+            <small>{title}</small>
+            <button className="icon" aria-label={toggleLabel} title={toggleLabel}
+              aria-expanded={!mini} onClick={() => {
+                localStorage.setItem("sidebar", mini ? "full" : "mini");
+                setMini(!mini);
+              }}>
+              {mini ? <PanelLeftOpen /> : <PanelLeftClose />}
+            </button>
+          </div>
+        )}
+        {links.map(([path, label, Icon]) => {
+          const count = badges[path];
+          const hint = count > 0 ? label + " (" + count + ")" : label;
+          return (
+            <div key={path} className={["/messages", "/profile"].includes(path) ? "sideGroup" : ""}>
+              <NavLink
+                aria-label={hint}
+                title={hint}
+                end={path === "" || path === "/properties"}
+                to={path === "/listings" ? path : base + path}
+              >
+                {createElement(Icon)}
+                <span>{label}</span>
+                {count > 0 && <b>{count > 99 ? "99+" : count}</b>}
+              </NavLink>
+            </div>
+          );
+        })}
+        <Link title="Help & support" aria-label="Help & support" to="/help">
+          <CircleHelp /><span>Help & support</span>
+        </Link>
+        <button title="Sign out" aria-label="Sign out" onClick={() => {
           logout();
           navigate("/");
-        }}
-      >
-        <LogOut />
-        Sign out
-      </button>
-    </nav>
-  );
+        }}>
+          <LogOut /><span>Sign out</span>
+        </button>
+      </nav>
+    );
+  }
   return (
     <div className={"portal " + (mini ? "mini " : "") + (owner ? "management" : "")}>
-      <aside>{nav}</aside>
-      <details className="compact" key={pathname}>
-        <summary className="row">
-          <Menu />
-          Dashboard menu
-        </summary>
-        {nav}
-      </details>
+      <aside>{navigation()}</aside>
+      <button className="compact dashboardMenu" aria-haspopup="dialog" aria-expanded={drawer} onClick={() => setDrawer(true)}>
+        <Menu /> Dashboard menu
+      </button>
+      {drawer && <Modal key={pathname} drawer title={title} onClose={() => setDrawer(false)}>
+        {navigation(true)}
+      </Modal>}
       <div className="workspace">{children}</div>
     </div>
   );

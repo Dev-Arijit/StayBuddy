@@ -1,11 +1,15 @@
+import Avatar from "./Avatar";
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Send, MessageSquare } from "lucide-react";
+import { ArrowLeft, Send, MessageSquare } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useData, errorText, markNotification } from "../services/data";
 import API from "../services/api";
 import { Result, Button, Empty, Heading } from "./ui/Controls";
+const timestamp = (at) => new Date(at).toLocaleString(undefined, {
+  day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+});
 const url = "/community/threads";
 
 export function Contact({ property, booking }) {
@@ -41,8 +45,8 @@ export function Inbox() {
         {(items) => {
           const active = items.find((t) => t._id === thread);
           return items.length ? (
-            <div className="chatGrid">
-              <div className="panel pad stack">
+            <div className={"chatGrid panel" + (active ? " hasThread" : "")}>
+              <div className="threadList stack">
                 <input
                   type="search"
                   placeholder="Search conversations"
@@ -60,18 +64,19 @@ export function Inbox() {
                   )
                   .map((t) => (
                     <Link
-                      className="row"
+                      className="row threadRow"
                       key={t._id}
                       aria-current={thread === t._id ? "page" : undefined}
                       to={"/" + user.role + "/messages/" + t._id}
                     >
-                      <span className="avatar">{name(t)[0]}</span>
+                      <Avatar person={user.role === "owner" ? t.student : t.owner} />
                       <div>
-                        <b>
-                          {name(t)} {t.unread > 0 && "· " + t.unread + " new"}
-                        </b>
+                        <div className="between">
+                          <b>{name(t)}</b>
+                          {t.unread > 0 && <span className="status confirmed">{t.unread} new</span>}
+                        </div>
                         <p>{t.property?.title}</p>
-                        <small>{t.last?.text.slice(0, 42)}</small>
+                        {t.last && <><small>{t.last.text}</small><time dateTime={t.last.createdAt}>{timestamp(t.last.createdAt)}</time></>}
                       </div>
                     </Link>
                   ))}
@@ -93,9 +98,12 @@ export function Inbox() {
   );
 }
 function Conversation({ t, name, user }) {
+  const { online } = useAuth();
   const path = url + "/" + t._id,
     resource = useData(path),
     toast = useToast();
+  const [loadingHistory, load] = useState(false);
+  const [startReached, reached] = useState(false);
   const [older, add] = useState([]),
     [busy, set] = useState(false),
     [text, change] = useState(""),
@@ -129,34 +137,47 @@ function Conversation({ t, name, user }) {
     }
   }
   async function more() {
+    if (loadingHistory) return;
+    load(true);
     try {
       const { data } = await API.get(path + "?before=" + (older[0] || resource.data[0])._id);
       add([...data.data, ...older]);
-      if (!data.data.length) toast.success("Beginning of conversation");
+      reached(data.data.length < 40);
     } catch (e) {
       toast.error(errorText(e));
+    } finally {
+      load(false);
     }
   }
   return (
-    <section className="panel pad stack">
-      <div>
+    <section className="conversation">
+      <div className="row conversationHead">
+        <Link className="icon chatBack" to={"/" + user.role + "/messages"} aria-label="All conversations"><ArrowLeft /></Link>
+        <Avatar person={user.role === "owner" ? t.student : t.owner} />
+        <div>
         <h2>{name}</h2>
         {t.property && (
           <Link className="link" to={"/property/" + t.property._id}>
             {t.property.title}
           </Link>
         )}
+        </div>
+        <small role="status">{online ? "Connected" : "Reconnecting…"}</small>
       </div>
       <Result resource={resource}>
         {(items) => (
-          <div ref={log} className="messages stack" role="log">
+          <div aria-label="Message history" ref={log} className="messages stack" role="log">
             {!items.length && <p>Start by asking about the room or move-in dates.</p>}
-            {items.length === 40 && <button onClick={more}>Earlier messages</button>}
+            {items.length === 40 && !startReached && (
+              <button className="link" disabled={loadingHistory} onClick={more}>
+                {loadingHistory ? "Loading history…" : "Earlier messages"}
+              </button>
+            )}
             {[...new Map([...older, ...items].map((m) => [m._id, m])).values()].map((m) => (
               <div className={m.sender === user._id ? "mine" : ""} key={m._id}>
                 {m.text}
                 <small>
-                  {new Date(m.createdAt).toLocaleString()}{" "}
+                  {timestamp(m.createdAt)}{" "}
                   {m.sender === user._id && (m.seen ? "Read" : "Sent")}
                 </small>
               </div>
@@ -198,42 +219,43 @@ export function Alerts({ compact }) {
   return (
     <Result resource={resource}>
       {({ list, unread }) => (
-        <section className="stack">
+        <section className={compact ? "updates" : "stack"}>
           {compact && (
-            <>
-              <Link className="link" to={"/" + user.role + "/messages"}>
-                Recent messages
-              </Link>
-              {threads.data
-                ?.filter((t) => t.last)
-                .slice(0, 2)
-                .map((t) => (
-                  <Link
-                    key={t._id}
-                    className="panel pad"
-                    to={"/" + user.role + "/messages/" + t._id}
-                  >
-                    <b>{t.property?.title}</b>
-                    <p>{t.last.text.slice(0, 120)}</p>
-                  </Link>
-                ))}
-            </>
+            <div>
+              <Link className="link" to={"/" + user.role + "/messages"}>Recent messages</Link>
+              <Result resource={threads}>
+                {(items) => {
+                  const messages = items.filter((t) => t.last).slice(0, 3);
+                  return <div className="panel rows">
+                    {!messages.length && <p>No messages yet</p>}
+                    {messages.map((t) => (
+                      <Link key={t._id} to={"/" + user.role + "/messages/" + t._id}>
+                        <b>{t.property?.title || "Conversation"}</b>
+                        <p>{t.last.text.slice(0, 80)}</p>
+                      </Link>
+                    ))}
+                  </div>;
+                }}
+              </Result>
+            </div>
           )}
-          <Heading title={compact ? "Recent updates" : "Notifications"}>
+          <div>
+          {compact ? <Link className="link" to={"/" + user.role + "/notifications"}>Recent notifications</Link> :
+          <Heading title="Notifications">
             {!!unread && (
               <button className="link" onClick={() => mark("all")}>
                 Mark all as read
               </button>
             )}
-          </Heading>
-          <div className="panel rows">
+          </Heading>}
+          <div className="panel rows notifications">
             {!list.length && <p>No notifications yet</p>}
             {list.slice(0, compact ? 3 : undefined).map((n) => (
-              <div className="between wrap" key={n.id}>
-                <Link to={"/" + user.role + n.path} onClick={() => mark(n.id)}>
+              <div className={"between wrap noticeRow" + (n.read ? "" : " unread")} key={n.id}>
+                <Link to={"/" + user.role + n.path} onClick={() => !n.read && mark(n.id)}>
                   <b>{n.text}</b>
                   <p>
-                    {n.category} · {new Date(n.at).toLocaleString()}
+                    {n.category} · {timestamp(n.at)}
                   </p>
                 </Link>
                 {!n.read && (
@@ -243,6 +265,7 @@ export function Alerts({ compact }) {
                 )}
               </div>
             ))}
+          </div>
           </div>
         </section>
       )}

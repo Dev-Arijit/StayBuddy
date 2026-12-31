@@ -197,7 +197,13 @@ test(
     await cancellation(other, x, "approve", firstRequest, 403);
     await decide(x, "cancelled", 409);
     await cancellation(owner, x, "reject", firstRequest);
-    assert.equal((await call(a, "bookings/my"))[0].requests[0].response, "reason reject");
+    const rejected = (await call(a, "bookings/my"))[0];
+    assert.equal(rejected.requests[0].response, "reason reject");
+    assert.equal(rejected.status, "confirmed");
+    assert.equal((await managed(owner)).rooms[0].free, 0);
+    assert.ok((await call(a, "community/notifications")).list.some(
+      (n) => n.path === "/bookings/" + x._id && n.text.endsWith("cancellation rejected"),
+    ));
     assert.equal(await discover(), undefined);
     const retry = await cancel(a, x);
     await cancellation(owner, x, "approve", firstRequest, 409);
@@ -308,7 +314,7 @@ test(
     await call(
       a,
       "auth/change-password",
-      { currentPassword: "demo-only", newPassword: "test-changed" },
+      { currentPassword: "demo-only", newPassword: "test-changed", confirm: "test-changed" },
       "PUT",
     );
     await call(a, "auth/me", undefined, "GET", 401);

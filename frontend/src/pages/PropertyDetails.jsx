@@ -15,10 +15,10 @@ import {
 } from "../services/data";
 import { useToast } from "../context/ToastContext";
 import { useAuth } from "../context/AuthContext";
-import { Result, Button, Status, Crumbs, Field, Steps } from "../components/ui/Controls";
+import { Choice, Result, Button, Crumbs, Field, Steps } from "../components/ui/Controls";
 import Gallery from "../components/ui/Gallery";
-import PropertyCard, { Save, Photo } from "../components/PropertyCard";
-import RoomAvailability, { Preference, Price } from "../components/RoomAvailability";
+import PropertyCard, { Save, PropertyRow } from "../components/PropertyCard";
+import RoomAvailability, { Preference, Price, BedCount, AvailabilityStatus } from "../components/RoomAvailability";
 export default function PropertyDetails({ booking }) {
   const { id } = useParams(),
     { user } = useAuth();
@@ -87,9 +87,9 @@ function Detail({ p, user }) {
   const go = useNavigate();
   const options = offersFor(p.rooms);
   const selected =
-    options.find((o) => o.id === params.get("room") + ":" + params.get("mode") && o.ok) ||
+    options.find((o) => o.id === params.get("room") + ":" + params.get("mode")) ||
     options[0];
-  const count = p.rooms.filter((r) => r.free).length;
+  const amenities = [...new Set([...p.amenities, ...(selected.room.amenities || [])])];
   function select(id) {
     const o = options.find((item) => item.id === id);
     params.set("mode", o.mode);
@@ -120,46 +120,38 @@ function Detail({ p, user }) {
           Copy link
         </button>
       </div>
-      <div className="between wrap">
+      <div className="between wrap detailTitle">
         <div>
           <h1>{p.title}</h1>
-          <p className="row">
-            <MapPin />
-            {p.location}
-          </p>
+          <p className="row"><MapPin />{p.location} · {p.type}</p>
         </div>
-        <div className="stack quoteHeader">
-          <h2>
-            {money(selected.expected)}{" "}
-            <small>/ {selected.mode === "bed" ? "bed" : "whole room"} / month</small>
-          </h2>
-          <div className="row wrap">
-            <Status value={selected.status} />
-            {quantity(count, "room")} available
-          </div>
-        </div>
+        <Save property={p} full />
       </div>
       <div className="detail">
-        <div>
-          <Gallery key={p.images.join()} property={p} />
-        </div>
-        <aside className="panel pad stack bookingCard">
-          <h2>Choose your stay</h2>
-          <p>
+        <Gallery key={p.images.join()} property={p} />
+        <aside className="panel pad stack bookingCard" aria-label="Choose your stay">
+          <div className="between wrap">
+            <h2>Choose your stay</h2>
+            <AvailabilityStatus room={selected.room} />
+          </div>
+          <small>
             {dates.get("start")
               ? date(dates.get("start"))
               : dates.get("end")
                 ? "Today"
-                : "Peak bookings from today · choose dates for exact availability"}
+                : "Peak bookings from today. Choose dates for exact availability."}
             {dates.get("end") && " – " + date(dates.get("end"))}
-          </p>
-          <RoomAvailability room={selected.room} summary />
-          <Choices options={options} current={selected} onSelect={select} checked />
+          </small>
+          <BedCount room={selected.room} visual />
+          {p.rooms.length === 1 && <Preference value={selected.preference} />}
+          <Choices options={options} current={selected} onSelect={select} checked compact single={p.rooms.length === 1} />
+          {!!selected.expectedDeposit && <small>Security deposit {money(selected.expectedDeposit)}</small>}
           {user?.role === "owner" ? (
             owner?._id === user._id && (
-              <Link className="btn" to={"/owner/properties/" + p._id + "/edit"}>
-                Edit property
-              </Link>
+              <>
+                <Link className="btn" to={"/owner/analytics?property=" + p._id}>Manage occupancy</Link>
+                <Link className="link" to={"/owner/properties/" + p._id + "/edit"}>Edit property</Link>
+              </>
             )
           ) : p.enabled ? (
             <Link className="btn" to={path + "/book?" + book} state={state}>
@@ -168,43 +160,43 @@ function Detail({ p, user }) {
           ) : (
             <p>Requests are closed for this property.</p>
           )}
-          {user?.role === "student" && !p.archived && <Contact property={p._id} />}
-          <Save property={p} full />
           {owner && (
-            <>
-              <hr />
-              <p>
-                Listed by <b>{owner.name}</b>
-              </p>
-            </>
+            <div className="hostInfo stack">
+              <p>Listed by <b>{owner.name}</b></p>
+              {user?.role === "student" && !p.archived && <Contact property={p._id} />}
+              {!user && !p.archived && (
+                <Link className="btn outline" to="/login" state={{ from: path + search }}>
+                  Sign in to message owner
+                </Link>
+              )}
+            </div>
           )}
         </aside>
-        <div className="stack">
+        <div className="stack detailInfo">
           <h2>About this {p.type}</h2>
           <p className="prose">{p.description || "No description provided."}</p>
-          <h3>Amenities</h3>
-          <div className="row wrap">
-            {p.amenities.length ? (
-              p.amenities.map((a) => (
-                <span className="chip row" key={a}>
-                  <Check />
-                  {a}
-                </span>
-              ))
-            ) : (
-              <p>No amenities listed.</p>
-            )}
+          <hr />
+          <h2>Room availability</h2>
+          {p.rooms.map((room) => (
+            <RoomAvailability key={room.key} room={room} summary anonymous={false} />
+          ))}
+          <hr />
+          <h2>Amenities</h2>
+          <div className="row wrap amenities">
+            {amenities.length ? amenities.map((a) => (
+              <span className="row" key={a}><Check />{a}</span>
+            )) : <p>No amenities listed.</p>}
           </div>
-          <Reviews p={p} user={user} />
+          <Reviews key={p._id} p={p} user={user} />
         </div>
       </div>
       {similar.data?.some((x) => x._id !== p._id) && (
         <>
           <h2>Similar properties</h2>
-          <div className="cards">
+          <div className="propertyGrid">
             {similar.data
               .filter((x) => x._id !== p._id)
-              .slice(0, 3)
+              .slice(0, 4)
               .map((x) => (
                 <PropertyCard property={x} key={x._id} />
               ))}
@@ -276,37 +268,35 @@ function Reviews({ p, user }) {
     </>
   );
 }
-function Choices({ options, current, onSelect, checked }) {
+function Choices({ options, current, onSelect, checked, compact, single }) {
   return (
     <fieldset className="stack choicesList">
       <legend>Room and monthly rent</legend>
       {options.map((o) => (
-        <label className="offer" key={o.id}>
-          <input
-            type="radio"
-            name="offer"
-            checked={current.id === o.id}
-            disabled={checked && !o.ok}
-            onChange={() => onSelect(o.id)}
-          />
+        <Choice className="offer" key={o.id} type="radio"
+          name="offer"
+          checked={current.id === o.id}
+          disabled={checked && !o.ok}
+          onChange={() => onSelect(o.id)}
+        >
           <span>
-            <Preference value={o.preference} />
-            <strong>
-              {o.name} · {optionLabel(o.mode)}
-            </strong>
-            <small>
-              {o.name === occupancy(o.beds) ? "" : occupancy(o.beds) + " · "}
-              {checked
-                ? o.ok
-                  ? quantity(o.free, "bed") + " available"
-                  : "Unavailable"
-                : "Choose dates to check"}
-            </small>
+            <strong>{!single && o.name + " · "}{optionLabel(o.mode)}</strong>
             <Price mode={o.mode} amount={o.expected} />
-            {!!o.expectedDeposit && <small>Security deposit {money(o.expectedDeposit)}</small>}
-            {!!o.amenities?.length && <small>{o.amenities.join(" · ")}</small>}
+            {single ? (
+              !o.ok && <small>Unavailable</small>
+            ) : (
+              <>
+                <small>
+                  {o.name === occupancy(o.beds) ? "" : occupancy(o.beds) + " · "}
+                  {checked ? o.ok ? quantity(o.free, "bed") + " available" : "Unavailable" : "Choose dates to check"}
+                </small>
+                <Preference value={o.preference} />
+              </>
+            )}
+            {!compact && !!o.expectedDeposit && <small>Security deposit {money(o.expectedDeposit)}</small>}
+            {!compact && !!o.amenities?.length && <small>{o.amenities.join(" · ")}</small>}
           </span>
-        </label>
+        </Choice>
       ))}
     </fieldset>
   );
@@ -372,28 +362,23 @@ function Request({ p }) {
     onChange: (e) => change({ ...values, [k]: e.target.value }),
   });
   return (
-    <div className="narrow stack">
+    <div className="narrow stack bookingFlow">
       <Crumbs state={state} to={"/property/" + p._id + search} label={p.title}>
         Booking request
       </Crumbs>
       <Steps items={["Dates", "Review", "Confirmation"]} step={step} />
       <div className="panel pad stack">
         <h1>{["Request to book", "Review request", "Booking request sent"][step]}</h1>
-        <div className="row summary">
-          <Photo src={p.images[0]} alt={p.title} />
-          <div>
-            <h3>{p.title}</h3>
-            <Preference value={(step ? review : option).preference} />
-            <p>
-              {p.location} · {(step ? review : option).name} ·{" "}
-              {money((step ? review : option).expected)} /{" "}
-              {(step ? review : option).mode === "bed" ? "bed" : "entire room"} / month
-            </p>
-          </div>
-        </div>
+        <PropertyRow property={p}>
+          <Preference value={(step ? review : option).preference} />
+          <p>
+            {p.location} · {(step ? review : option).name} ·{" "}
+            <Price amount={(step ? review : option).expected} mode={(step ? review : option).mode} />
+          </p>
+        </PropertyRow>
         {step === 2 ? (
           <>
-            <p>Your request is pending the owner’s approval.</p>
+            <p role="status">Your request is pending the owner’s approval. Track the decision in My bookings.</p>
             <Link className="btn" to={"/student/bookings/" + booking._id}>
               Track request
             </Link>
@@ -452,9 +437,10 @@ function Request({ p }) {
                   {date(values.checkIn)} – {date(values.checkOut)} · {nights} nights
                 </b>
                 <p>
-                  {optionLabel(review.mode)} · {money(review.expected)} per month
+                  {optionLabel(review.mode)} · <Price amount={review.expected} mode={review.mode} />
                 </p>
                 <p>Security deposit · {money(review.expectedDeposit)}</p>
+                <p>Sending this request does not confirm your stay. The owner must approve it first.</p>
                 <p>{values.message}</p>
               </>
             )}
@@ -468,7 +454,7 @@ function Request({ p }) {
             )}
             <div className="between">
               {step === 1 && (
-                <button type="button" disabled={busy} onClick={() => set(0)}>
+                <button type="button" className="btn outline" disabled={busy} onClick={() => set(0)}>
                   Edit dates
                 </button>
               )}

@@ -1,3 +1,4 @@
+const { muted } = require("./account");
 const router = require("express").Router();
 const mongoose = require("mongoose");
 const { Schema } = mongoose;
@@ -19,7 +20,7 @@ schema.index({ owner: 1, updatedAt: -1 });
 schema.index({ student: 1, updatedAt: -1 });
 const Thread = mongoose.model("Conversation", schema);
 const messages = new Schema(
-  { thread: id, sender: id, to: id, text: String, key: String, seen: Date },
+  { thread: id, sender: id, to: id, muted: { type: Boolean, select: false }, text: String, key: String, seen: Date },
   { timestamps: true },
 );
 messages.index({ thread: 1, sender: 1, key: 1 }, { unique: true });
@@ -94,7 +95,7 @@ router.post("/threads", async (req, res) => {
 });
 router.get("/threads", async (req, res) => {
   const list = await Thread.find(member(req.user))
-    .populate("student owner", "name")
+    .populate("student owner", "name avatar")
     .populate("property", "title")
     .sort({ updatedAt: -1 })
     .lean();
@@ -131,7 +132,7 @@ router.post("/threads/:id", async (req, res) => {
   const filter = { thread: t._id, sender, key };
   const result = await Message.updateOne(
     filter,
-    { $setOnInsert: { ...filter, text: text.trim(), to } },
+    { $setOnInsert: { ...filter, text: text.trim(), to, muted: await muted(to, "messages") } },
     { upsert: true },
   );
   if (result.upsertedCount) {
@@ -155,14 +156,14 @@ async function feed(u) {
     Booking.find({
       ...(u.role === "student" ? { hiddenByStudentAt: null } : {}),
       $or: [{ "events.recipient": u._id }, { "conflicts.recipient": u._id }],
-    }).select("title events +conflicts"),
-    Message.find({ to: u._id }).select("thread createdAt seen"),
+    }).select("title events._id events.status events.at events.recipient +events.muted +conflicts"),
+    Message.find({ to: u._id, muted: { $ne: true } }).select("thread createdAt seen"),
     Read.distinct("event", { user: u._id }),
   ]);
   const seen = new Set(read);
   const entries = bookings.flatMap((b) =>
     b.events
-      .filter((e) => String(e.recipient) === u.id)
+      .filter((e) => !e.muted && String(e.recipient) === u.id)
       .map((e) => ({
         id: e.id,
         at: e.at,

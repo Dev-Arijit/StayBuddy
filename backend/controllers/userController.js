@@ -1,4 +1,5 @@
-const { hydrate } = require("../inventory");
+const { hydrate, check } = require("../inventory");
+const { account, changed } = require("../account");
 const { emit } = require("../live");
 const Property = require("../models/Property");
 const User = require("../models/User");
@@ -71,75 +72,46 @@ exports.getStudentDashboard = async (req, res) => {
   }
 };
 
-// -------- UPDATE PROFILE --------
+async function save(req, res, values) {
+  const user = await User.findByIdAndUpdate(req.user._id, { $set: values },
+    { runValidators: true, returnDocument: "after" });
+  check(user, "Account unavailable.", 404);
+  changed(user._id, user.name !== req.user.name || user.phone !== req.user.phone);
+  res.json({ success: true, data: account(user) });
+}
 
 exports.updateProfile = async (req, res) => {
-  try {
-    const { name, email, phone, college, bio } = req.body;
-    for (const [value, max, label] of [
-      [name, 150, "name"],
-      [email, 150, "email"],
-      [phone, 20, "phone"],
-      [college, 150, "college"],
-      [bio, 500, "bio"],
-    ]) {
-      if (value !== undefined && (typeof value !== "string" || value.length > max))
-        return res
-          .status(400)
-          .json({ message: "Check your " + label + " (maximum " + max + " characters)." });
-    }
-    if (name !== undefined && !name.trim())
-      return res.status(400).json({ message: "Enter your name." });
-    if (email !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      return res.status(400).json({ message: "Enter a valid email address." });
-    if (phone && (!/^[+0-9 ()-]+$/.test(phone) || phone.replace(/\D/g, "").length < 7))
-      return res
-        .status(400)
-        .json({ message: "Include at least seven digits in your phone number." });
-
-    const user = await User.findById(req.user._id);
-
-    if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
-    }
-
-    if (email && email !== user.email) {
-      const existing = await User.findOne({ email });
-      if (existing) {
-        return res.status(400).json({ success: false, message: "Email already in use" });
-      }
-    }
-
-    if (req.body.gender !== undefined) {
-      if (user.role !== "student" || !["", "male", "female", "other"].includes(req.body.gender))
-        return res.status(400).json({ message: "Invalid profile selection." });
-      user.gender = req.body.gender;
-    }
-    if (name) user.name = name;
-    if (email) user.email = email;
-    if (phone !== undefined) user.phone = phone;
-    if (college !== undefined) user.college = college;
-    if (bio !== undefined) user.bio = bio;
-
-    await user.save();
-    emit("profile", user._id);
-    if (name && name !== req.user.name) emit("names");
-    res.json({
-      success: true,
-      message: "Profile updated successfully",
-      data: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        college: user.college,
-        bio: user.bio,
-        gender: user.gender,
-        avatar: user.avatar,
-      },
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+  const limits = { name: 150, phone: 20, location: 150, bio: 500,
+    ...(req.user.role === "student" ? { college: 150, gender: 10 } : { businessName: 150 }) };
+  const values = {};
+  for (const [key, value] of Object.entries(req.body || {})) {
+    check(Object.hasOwn(limits, key), "This field cannot be changed.");
+    check(typeof value === "string" && value.length <= limits[key], "Check the length of " + key + ".");
+    values[key] = value.trim();
   }
+  check(Object.keys(values).length && values.name !== "", "Enter your name.");
+  if (values.phone) check(/^[+0-9 ()-]+$/.test(values.phone) && values.phone.replace(/\D/g, "").length >= 7,
+    "Include at least seven digits in your phone number.");
+  if (values.gender) check(["male","female","other"].includes(values.gender), "Choose a valid gender.");
+  await save(req, res, values);
+};
+
+exports.preferences = async (req, res) => {
+  const body = req.body || {};
+  const allowed = req.user.role === "owner"
+    ? ["requests", "cancellations", "messages"]
+    : ["confirmations", "rejections", "cancellations", "messages"];
+  const updates = {};
+  for (const [key, value] of Object.entries(body)) {
+    if (key === "theme") {
+      check(["light", "dark", "system"].includes(value), "Unknown theme.");
+      updates.theme = value;
+    } else {
+      check(allowed.includes(key) && typeof value === "boolean", "Invalid notification preference.");
+      updates["notifications." + key] = value;
+    }
+  }
+  check(Object.keys(updates).length, "Choose a preference.");
+  await save(req, res, updates);
+  emit("notice", req.user._id);
 };

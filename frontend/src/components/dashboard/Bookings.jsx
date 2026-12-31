@@ -1,3 +1,4 @@
+import Avatar from "../Avatar";
 import BookingActions, { Cancellation } from "./BookingActions";
 import RoomAvailability, { Preference, Price } from "../RoomAvailability";
 import { Contact } from "../Community";
@@ -16,53 +17,73 @@ import {
 import { useToast } from "../../context/ToastContext";
 import { Button, Result, Empty, Crumbs, Heading, Status, Tabs } from "../ui/Controls";
 import Modal from "../ui/Modal";
-import { Photo } from "../PropertyCard";
-import Table from "../ui/Table";
+import { PropertyRow, Photo } from "../PropertyCard";
 export function Activity({ items, owner, updates, reload }) {
-  const base = owner ? "/owner" : "/student";
   return items.length ? (
-    <div className="panel rows">
+    <div className={reload ? "panel bookingRows withActions" : "panel bookingRows"}>
+      <div className="bookingHead">
+        <span>Property</span><span>Stay period</span><span>Agreed rent</span>
+        <span>Status</span><span>Actions</span>
+      </div>
       {items.map((b) => (
-        <div className="stack" key={b._id}>
-          <Link className="between wrap" to={base + "/bookings/" + b._id}>
-            <div>
-              <b>{b.property?.title || b.title || "Removed property"}</b>
-              <p>
-                {owner && (b.tenant?.name || "Former tenant") + " · "}
-                {updates ? date(b.updatedAt) : date(b.checkIn) + " – " + date(b.checkOut)}
-              </p>
-            </div>
-            <small>
-              {roomLabel(b.roomName) || "Original room"} · {optionLabel(b.mode)} · Agreed{" "}
-              <Price mode={b.mode} amount={b.amount} />
-            </small>
-            <Preference value={b.preference} />
-            <Status value={b.status} />
-            {b.cancellation === "pending" && <Status value="Cancellation requested" />}
-            <span className="link">
-              {owner && b.status === "pending"
-                ? "Review request"
-                : b.status === "pending"
-                  ? "Track request"
-                  : "View details"}
-            </span>
-          </Link>
-          {reload && (
-            <BookingActions key={b.requests?.at(-1)?._id || b.status} booking={b} reload={reload} />
-          )}
-        </div>
+        <BookingCard key={b._id} b={b} owner={owner} updates={updates} reload={reload} />
       ))}
     </div>
   ) : (
     <Empty title="No booking activity yet" />
   );
 }
+export function BookingCard({ b, owner, updates, reload }) {
+  const base = owner ? "/owner" : "/student";
+  const cancellation = b.cancellation === "pending";
+  const review = owner && reload && b.status === "pending";
+  const availability = useAvailability(review ? b : null);
+  const room = availability.data?.rooms.find((r) => r.key === (b.roomKey || "main"));
+  const title = b.property?.title || b.title || "Removed property";
+  const details = base + "/bookings/" + b._id;
+  return (
+    <article className="bookingLine">
+      <Link className="row bookingProperty" to={details}>
+        <Photo src={b.property?.images?.[0]} width={200} alt="" />
+        <div>
+          <b>{title}</b>
+          <small>{roomLabel(b.roomName) || "Original room"} · {optionLabel(b.mode)}</small>
+          <small>{owner ? "Student · " + (b.tenant?.name || "Former student") : "Owner · " + (b.owner?.name || "Unavailable")}</small>
+        </div>
+      </Link>
+      <div className="bookingDates">
+        <b><span>{b.checkIn ? date(b.checkIn) : "Unknown"}</span> – <span>{b.completedAt || b.checkOut ? date(b.completedAt || b.checkOut) : "Open end"}</span></b>
+        <small>{updates ? "Updated " + date(b.updatedAt) : "Requested " + date(b.createdAt)}</small>
+      </div>
+      <div className="bookingRent"><small>Agreed rent</small><Price mode={b.mode} amount={b.amount} /></div>
+      <div className="bookingStatus">
+        <Status value={b.status} />
+        {cancellation && <Status value="Cancellation requested" />}
+        {!cancellation && b.cancellation && b.cancellation !== "none" && <small>Cancellation {b.cancellation}</small>}
+        {review && <small>{room ? quantity(room.free, "bed") + " available for these dates" :
+          availability.error || (availability.data ? "Room unavailable" : "Checking availability…")}</small>}
+      </div>
+      <div className="bookingTools">
+        <Link className="link" to={details} aria-label={"Details for " + title}>Details</Link>
+        {reload && <>
+          {(review || (owner && b.status === "confirmed" && !cancellation)) &&
+            <Decisions b={b} availability={availability} reload={reload} />}
+          <BookingActions key={b.requests?.at(-1)?._id || b.status} owner={owner} booking={b} reload={reload} />
+          {owner && cancellation && <Contact booking={b._id} />}
+        </>}
+      </div>
+      {owner && reload && cancellation && <Cancellation booking={b} owner />}
+    </article>
+  );
+}
+
 export default function Bookings({ owner, updates, confirmed }) {
   const go = useNavigate();
   const resource = useData(owner ? "/bookings/owner" : "/bookings/my"),
     { id } = useParams(),
     [params, set] = useSearchParams();
-  const status = confirmed ? "confirmed" : params.get("status") || "all";
+  const tab = params.get("status");
+  const status = confirmed || tab === "active" ? "confirmed" : tab || "all";
   return (
     <Result resource={resource}>
       {(items) => {
@@ -87,33 +108,22 @@ export default function Bookings({ owner, updates, confirmed }) {
         const matches = (k, b) =>
           k === "cancellations" ? b.cancellation === "pending" : k === "all" || b.status === k;
         const shown = items.filter((b) => matches(status, b));
-        const accepted = items.filter((b) => ["confirmed", "completed"].includes(b.status));
         return (
           <div className="stack">
             <Heading
               title={owner ? "Bookings & requests" : "My bookings"}
               sub="Select a booking to review its timeline and actions."
             />
-            {!owner && (
-              <p>
-                {accepted.reduce(
-                  (s, b) => s + (new Date(b.checkOut) - new Date(b.checkIn)) / 86400000,
-                  0,
-                )}{" "}
-                nights booked · {money(accepted.reduce((s, b) => s + b.amount, 0))} in confirmed and
-                completed bookings
-              </p>
-            )}
             <Tabs
               value={status}
               values={[
                 "all",
                 "pending",
-                ...(owner ? ["cancellations"] : []),
+                ...(owner || status === "cancellations" || items.some(b => b.cancellation === "pending") ? ["cancellations"] : []),
                 "confirmed",
-                "rejected",
                 "completed",
                 "cancelled",
+                "rejected",
               ].map((k) => [
                 k,
                 (k === "cancellations" ? "Cancellation requests" : k) +
@@ -126,71 +136,16 @@ export default function Bookings({ owner, updates, confirmed }) {
               }
             />
             {!shown.length ? (
-              <Empty title="No bookings in this section">
+              <div className="historyEmpty stack" role="status">
+                <h3>{({ completed: "No completed bookings yet", cancelled: "No cancelled bookings", rejected: "No rejected bookings", cancellations: "No cancellation requests", confirmed: "No confirmed stays", pending: "No pending requests" })[status] || "No bookings yet"}</h3>
                 {!owner && (
                   <Link className="link" to="/listings">
                     Find rooms
                   </Link>
                 )}
-              </Empty>
-            ) : owner && status === "cancellations" ? (
-              shown.map((b) => (
-                <article key={b._id} className="stack panel pad">
-                  <h3>
-                    {b.tenant?.name} · {b.property?.title || b.title}
-                  </h3>
-                  <p>
-                    {roomLabel(b.roomName)} · {optionLabel(b.mode)} · {date(b.checkIn)} –{" "}
-                    {date(b.checkOut)}
-                  </p>
-                  <Price amount={b.amount} mode={b.mode} />
-                  <Preference value={b.preference} />
-                  <Status value={b.status} />
-                  <Cancellation booking={b} owner />
-                  <BookingActions
-                    key={b.requests.at(-1)._id}
-                    booking={b}
-                    owner
-                    reload={resource.retry}
-                  />
-                  <div className="row wrap">
-                    <Contact booking={b._id} />
-                    <Link className="link" to={"/owner/bookings/" + b._id}>
-                      View booking details
-                    </Link>
-                  </div>
-                </article>
-              ))
-            ) : owner ? (
-              <Table headers={["Student", "Property", "Requested", "Status", "Details"]}>
-                {shown.map((b) => (
-                  <tr key={b._id}>
-                    <td>{b.tenant?.name}</td>
-                    <td>
-                      {b.property?.title || b.title || "Removed property"}{" "}
-                      <Preference value={b.preference} />
-                    </td>
-                    <td>
-                      {date(b.createdAt)}
-                      <p>
-                        {roomLabel(b.roomName)} · {optionLabel(b.mode)} · Agreed{" "}
-                        <Price mode={b.mode} amount={b.amount} />
-                      </p>
-                    </td>
-                    <td>
-                      <Status value={b.status} />
-                      {b.cancellation === "pending" && <p>Cancellation requested</p>}
-                    </td>
-                    <td>
-                      <Link className="link" to={"/owner/bookings/" + b._id}>
-                        View request
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </Table>
+              </div>
             ) : (
-              <Activity items={shown} reload={resource.retry} />
+              <Activity owner={owner} items={shown} reload={resource.retry} />
             )}
           </div>
         );
@@ -199,20 +154,7 @@ export default function Bookings({ owner, updates, confirmed }) {
   );
 }
 function Booking({ owner, b, reload }) {
-  const [reason, explain] = useState("");
-  const availability = useData(
-    b?.property?._id
-      ? "/properties/" +
-          b.property._id +
-          "?refresh=1&start=" +
-          b.checkIn.slice(0, 10) +
-          "&end=" +
-          b.checkOut.slice(0, 10)
-      : null,
-  );
-  const [action, set] = useState(null),
-    [busy, loading] = useState(false),
-    toast = useToast();
+  const availability = useAvailability(b);
   if (!b)
     return (
       <Empty title="Booking not found">
@@ -221,35 +163,6 @@ function Booking({ owner, b, reload }) {
     );
   const person = owner ? b.tenant : b.owner,
     p = b.property;
-  async function confirm() {
-    loading(true);
-    try {
-      await API.put("/bookings/" + b._id + (owner ? "/status" : "/cancel"), {
-        status: action[1],
-        reason,
-      });
-      toast.success("Booking " + action[1]);
-      reload();
-    } catch (e) {
-      toast.error(errorText(e));
-    } finally {
-      loading(false);
-      set(null);
-    }
-  }
-  const actions =
-    owner && b.cancellation !== "pending"
-      ? b.status === "pending"
-        ? [
-            ["Accept request", "confirmed"],
-            ["Reject request", "rejected"],
-          ]
-        : b.status === "confirmed"
-          ? Date.parse(b.checkOut) <= Date.now()
-            ? [["Mark completed", "completed"]]
-            : [["Cancel booking", "cancelled"]]
-          : []
-      : [];
   return (
     <div className="narrow stack">
       <Crumbs to={owner ? "/owner/bookings" : "/student/bookings"} label="Bookings">
@@ -261,13 +174,7 @@ function Booking({ owner, b, reload }) {
       </Heading>
       <div className="panel pad stack">
         {p ? (
-          <Link className="row summary" to={"/property/" + p._id}>
-            <Photo src={p.images[0]} alt={p.title} />
-            <div>
-              <h3>{p.title}</h3>
-              <p>{p.location}</p>
-            </div>
-          </Link>
+          <PropertyRow property={p} to={"/property/" + p._id} />
         ) : (
           <b>Property removed</b>
         )}
@@ -275,8 +182,9 @@ function Booking({ owner, b, reload }) {
           Request {b._id} · {date(b.createdAt)}
         </small>
         <b>
-          {date(b.checkIn)} – {date(b.checkOut)}
+          Planned dates · {b.checkIn ? date(b.checkIn) : "Unknown"} – {b.checkOut ? date(b.checkOut) : "Open end"}
         </b>
+        {b.completedAt && <p>Checked out {date(b.completedAt)}</p>}
         <p>
           {roomLabel(b.roomName) || "Original room"} · {optionLabel(b.mode)} · Agreed{" "}
           <Price mode={b.mode} amount={b.amount} /> ·{" "}
@@ -330,7 +238,7 @@ function Booking({ owner, b, reload }) {
         {person && (
           <>
             <hr />
-            <h3>
+            <h3 className="row"><Avatar person={person} />
               {owner ? "Tenant" : "Owner"} · {person.name}
             </h3>
             <div className="row wrap">
@@ -345,6 +253,62 @@ function Booking({ owner, b, reload }) {
             </div>
           </>
         )}
+        {owner && <Decisions b={b} availability={availability} reload={reload} />}
+      </div>
+    </div>
+  );
+}
+
+function useAvailability(b) {
+  return useData(
+    b?.property?._id && b.checkIn && b.checkOut && b.checkIn < b.checkOut && b.status !== "completed"
+      ? "/properties/" +
+          b.property._id +
+          "?refresh=1&start=" +
+          b.checkIn.slice(0, 10) +
+          "&end=" +
+          b.checkOut.slice(0, 10)
+      : null,
+  );
+}
+
+function Decisions({ b, availability, reload }) {
+  const [reason, explain] = useState("");
+  const [action, set] = useState(null),
+    [busy, loading] = useState(false),
+    toast = useToast();
+  async function confirm() {
+    loading(true);
+    try {
+      await API.put("/bookings/" + b._id + "/status", {
+        status: action[1],
+        confirmCheckout: action[1] === "completed",
+        reason,
+      });
+      toast.success("Booking " + action[1]);
+      reload();
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      loading(false);
+      set(null);
+    }
+  }
+  const actions =
+    b.cancellation !== "pending"
+      ? b.status === "pending"
+        ? [
+            ["Accept request", "confirmed"],
+            ["Reject request", "rejected"],
+          ]
+        : b.status === "confirmed"
+          ? Date.parse(b.checkIn) <= Date.now()
+            ? [["Confirm checkout", "completed"]]
+            : [["Cancel booking", "cancelled"]]
+          : []
+      : [];
+  return (
+    <>
         <div className="row wrap">
           {actions.map(([label, status]) => (
             <Button
@@ -356,14 +320,13 @@ function Booking({ owner, b, reload }) {
                   (availability.data.rooms.find((r) => r.key === (b.roomKey || "main"))?.free ??
                     0) < (b.reserved || 1))
               }
-              className={status === "cancelled" ? "remove" : ""}
+              variant={["cancelled", "rejected"].includes(status) ? "destructive" : "primary"}
               onClick={() => set([label, status])}
             >
               {label}
             </Button>
           ))}
         </div>
-      </div>
       {action && (
         <Modal title={action[0] + "?"} onClose={() => !busy && set(null)}>
           {action[1] === "cancelled" && (
@@ -374,17 +337,20 @@ function Booking({ owner, b, reload }) {
               onChange={(e) => explain(e.target.value)}
             />
           )}
-          <p>This will mark the booking as {action[1]} for both parties.</p>
+          {action[1] === "completed" ? (
+            <p>Confirm that the student has left {b.title || b.property?.title}. This ends the stay, releases its reservation and notifies the student. For a cancellation, review the student’s request instead.</p>
+          ) : <p>This will mark the booking as {action[1]} for both parties.</p>}
           <div className="between">
             <button disabled={busy} onClick={() => set(null)}>
               Go back
             </button>
-            <Button busy={busy} onClick={confirm}>
+            <Button busy={busy} onClick={confirm}
+              variant={["cancelled", "rejected"].includes(action[1]) ? "destructive" : "primary"}>
               {action[0]}
             </Button>
           </div>
         </Modal>
       )}
-    </div>
+    </>
   );
 }

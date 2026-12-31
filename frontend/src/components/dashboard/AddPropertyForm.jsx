@@ -1,9 +1,10 @@
+import Modal from "../ui/Modal";
 import { useEffect, useState, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Upload, X, Sparkles, CheckCircle } from "lucide-react";
 import API from "../../services/api";
 import { preferences, types, amenities, errorText, useData, money } from "../../services/data";
-import { Field, Button, Steps, Result, Empty, Crumbs } from "../ui/Controls";
+import { Choice, Field, Button, Steps, Result, Empty, Crumbs } from "../ui/Controls";
 const steps = ["Basics", "Location", "Rooms", "Pricing", "Photos", "Review"];
 export default function AddPropertyForm() {
   const { id } = useParams(),
@@ -31,6 +32,7 @@ function Preview({ image }) {
   );
 }
 function Editor({ property: p }) {
+  const [removing, ask] = useState(null);
   const [step, move] = useState(0),
     [busy, set] = useState(false),
     [error, fail] = useState(""),
@@ -227,7 +229,7 @@ function Editor({ property: p }) {
       </div>
     );
   return (
-    <div className="stack narrow">
+    <div className="stack narrow propertyEditor">
       <Crumbs to="/owner/properties" label="My properties">
         {p ? "Edit" : "New listing"}
       </Crumbs>
@@ -235,6 +237,7 @@ function Editor({ property: p }) {
       <Steps items={steps} step={step} />
       <form className="panel pad stack" onSubmit={submit}>
         <fieldset disabled={busy} className="stack" key={step}>
+          <legend>{steps[step]}</legend>
           {step === 0 && (
             <>
               <Field label="Property title" required pattern=".*\S.*" {...bind("title")} />
@@ -265,14 +268,14 @@ function Editor({ property: p }) {
           {step === 2 && (
             <>
               {units.map((r, i) => (
-                <section key={r.key} className="stack panel pad">
+                <section key={r.key} className="stack unitFields">
                   <div className="between">
                     <h3>Room {i + 1}</h3>
                     {units.length > 1 && (
                       <button
                         type="button"
                         className="danger"
-                        onClick={() => edit(units.filter((x) => x.key !== r.key))}
+                        onClick={() => ask(r)}
                       >
                         Remove room
                       </button>
@@ -286,7 +289,7 @@ function Editor({ property: p }) {
                       onChange={(e) => patch(i, { name: e.target.value })}
                     />
                     <Field
-                      label="Beds"
+                      label="Total beds in this room"
                       required
                       type="number"
                       min="1"
@@ -329,18 +332,16 @@ function Editor({ property: p }) {
               <h3>Amenities</h3>
               <div className="split">
                 {[...new Set([...amenities, ...selected])].map((a) => (
-                  <label className="row" key={a}>
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(a)}
-                      onChange={() =>
-                        choose(
-                          selected.includes(a) ? selected.filter((v) => v !== a) : [...selected, a],
-                        )
-                      }
-                    />
+                  <Choice className="row" key={a} type="checkbox"
+                    checked={selected.includes(a)}
+                    onChange={() =>
+                      choose(
+                        selected.includes(a) ? selected.filter((v) => v !== a) : [...selected, a],
+                      )
+                    }
+                  >
                     {a}
-                  </label>
+                  </Choice>
                 ))}
               </div>
             </>
@@ -348,11 +349,11 @@ function Editor({ property: p }) {
           {step === 3 && (
             <>
               {units.map((r, i) => (
-                <section className="stack panel pad" key={r.key}>
+                <section className="stack unitFields" key={r.key}>
                   <h3>
                     {r.name} · {r.beds} {Number(r.beds) === 1 ? "bed" : "beds"}
                   </h3>
-                  <Field label="Booking options">
+                  <Field label="How students can book">
                     <select value={r.mode} onChange={(e) => patch(i, { mode: e.target.value })}>
                       <option value="bed">Per bed</option>
                       <option value="both">Bed or entire room</option>
@@ -369,7 +370,7 @@ function Editor({ property: p }) {
                   />
                   {r.mode !== "bed" && (
                     <Field
-                      label="Entire room per month (₹) · default is rent × beds"
+                      label="Exclusive monthly rent (₹) · defaults to bed rent × capacity"
                       min="1"
                       type="number"
                       placeholder="Use bed rent × capacity"
@@ -412,14 +413,12 @@ function Editor({ property: p }) {
                   })}
                 </section>
               ))}
-              <label className="row">
-                <input
-                  type="checkbox"
-                  checked={values.available}
-                  onChange={(e) => update({ ...values, available: e.target.checked })}
-                />
+              <Choice className="row" type="checkbox"
+                checked={values.available}
+                onChange={(e) => update({ ...values, available: e.target.checked })}
+              >
                 Available for booking requests
-              </label>
+              </Choice>
             </>
           )}
           {step === 4 && (
@@ -433,7 +432,7 @@ function Editor({ property: p }) {
                   multiple
                   onChange={upload}
                 />
-                Up to 6 images · 5 MB each
+                JPEG, PNG, WebP or AVIF · Up to 6 images · 5 MB each
               </label>
               {gallery}
             </>
@@ -444,7 +443,7 @@ function Editor({ property: p }) {
               <p>{values.location}</p>
               <b>Monthly options · {values.available ? "Available" : "Unavailable"}</b>
               {units.map((r) => (
-                <p key={r.key}>
+                <p className="previewRoom" key={r.key}>
                   {r.name} · {r.beds} {Number(r.beds) === 1 ? "bed" : "beds"} ·{" "}
                   {preferences[r.preference]} · Deposit {money(r.deposit || 0)} · {r.state} ·{" "}
                   {r.mode !== "exclusive" && money(r.rent) + " per bed "}
@@ -464,7 +463,7 @@ function Editor({ property: p }) {
         {error && <p role="alert">{error}</p>}
         <div className="between">
           {step ? (
-            <button type="button" disabled={busy} onClick={() => go(step - 1)}>
+            <button type="button" className="btn outline" disabled={busy} onClick={() => go(step - 1)}>
               Back
             </button>
           ) : (
@@ -475,6 +474,18 @@ function Editor({ property: p }) {
           </Button>
         </div>
       </form>
+      {removing && (
+        <Modal title="Remove room?" onClose={() => ask(null)}>
+          <p>Remove {removing.name || "this room"} from the draft? The listing changes only when you save.</p>
+          <div className="between wrap">
+            <Button variant="secondary" onClick={() => ask(null)}>Keep room</Button>
+            <Button variant="destructive" onClick={() => {
+              edit(units.filter((room) => room.key !== removing.key));
+              ask(null);
+            }}>Remove room</Button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

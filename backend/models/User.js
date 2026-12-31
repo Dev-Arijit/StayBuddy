@@ -36,6 +36,17 @@ const userSchema = new mongoose.Schema(
     avatar: {
       type: String,
     },
+    avatarKey: { type: String, select: false },
+    location: { type: String, maxlength: 150 },
+    businessName: { type: String, maxlength: 150 },
+    theme: { type: String, enum: ["light", "dark", "system"] },
+    notifications: {
+      requests: Boolean,
+      confirmations: Boolean,
+      rejections: Boolean,
+      cancellations: Boolean,
+      messages: Boolean,
+    },
     wishlist: [
       {
         type: mongoose.Schema.Types.ObjectId,

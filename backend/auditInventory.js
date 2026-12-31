@@ -5,7 +5,7 @@ mongoose.set("autoCreate", false);
 mongoose.set("autoIndex", false);
 const Property = require("./models/Property");
 const Booking = require("./models/Booking");
-const { present, searchRange, rooms } = require("./inventory");
+const { present, searchRange, rooms, overlappingEnd } = require("./inventory");
 async function audit() {
   const range = searchRange(...process.argv.slice(2));
   await mongoose.connect(process.env.MONGO_URI);
@@ -13,7 +13,7 @@ async function audit() {
   const records = await Booking.find({
     status: { $in: ["confirmed", "pending"] },
     checkIn: { $lt: range[1] },
-    checkOut: { $gt: range[0] },
+    ...overlappingEnd(range[0]),
   })
     .select("owner property roomKey mode status checkIn checkOut")
     .lean();
